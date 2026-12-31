@@ -39,6 +39,7 @@
       --font-serif: 'Instrument Serif', Georgia, serif;
       --font-sans: 'Plus Jakarta Sans', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-mono: 'JetBrains Mono', monospace;
+      --logo-h: 9mm;
     }
 
     * { box-sizing: border-box; }
@@ -757,6 +758,93 @@
       gap: 8px;
       flex-wrap: wrap;
     }
+    .logo-control-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 18px;
+      padding: 13px 18px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+    }
+    .logo-control-label {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .logo-control-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo-control-hint {
+      font-size: 11.5px;
+      color: var(--ink-3);
+    }
+    .logo-slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 240px;
+      max-width: 520px;
+    }
+    .logo-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-muted);
+      border: 1px solid var(--line);
+      outline: none;
+      cursor: pointer;
+    }
+    .logo-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--ink);
+      border: 2.5px solid #fff;
+      box-shadow: 0 2px 6px rgba(20, 20, 19, 0.25);
+      cursor: grab;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .logo-slider::-webkit-slider-thumb:hover {
+      background: var(--accent);
+      transform: scale(1.12);
+    }
+    .logo-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--ink);
+      border: 2.5px solid #fff;
+      box-shadow: 0 2px 6px rgba(20, 20, 19, 0.25);
+      cursor: grab;
+    }
+    .logo-size-readout {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+      padding: 5px 10px;
+      border-radius: 8px;
+      min-width: 112px;
+      text-align: center;
+      white-space: nowrap;
+    }
     .preview-stage {
       background: #efeee9;
       border: 1px solid var(--line);
@@ -830,25 +918,43 @@
     }
     .label-header {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
-      min-height: 8.5mm;
+      min-height: 7mm;
       margin-bottom: 2.2mm;
       padding-bottom: 1.8mm;
       border-bottom: 0.25mm solid #eceae4;
       gap: 3mm;
+      flex-shrink: 0;
+    }
+    .label-logo-box {
+      position: relative;
+      display: inline-flex;
+      align-items: flex-start;
+      justify-content: flex-start;
+      max-width: 72mm;
+      transform-origin: top left;
+      border-radius: 0.8mm;
     }
     .label-logo-img {
-      max-height: 9mm;
-      max-width: 44mm;
+      height: var(--logo-h, 9mm);
+      width: auto;
+      max-width: 72mm;
       object-fit: contain;
+      object-position: left top;
       display: block;
+      user-select: none;
+      -webkit-user-drag: none;
     }
     .label-logo-fallback {
       font-family: 'Instrument Serif', Georgia, serif;
-      font-size: 11.5pt;
+      font-size: calc(var(--logo-h, 9mm) * 0.92);
+      line-height: 1.05;
       color: #141413;
       letter-spacing: 0.02em;
+      display: inline-block;
+      transform-origin: top left;
+      user-select: none;
     }
     .label-tag-mini {
       font-family: 'JetBrains Mono', monospace;
@@ -856,6 +962,54 @@
       color: #71717a;
       text-transform: uppercase;
       letter-spacing: 0.08em;
+      align-self: flex-start;
+      flex-shrink: 0;
+      padding-top: 0.5mm;
+    }
+    /* Interactive bottom-right resize handle (ONLY in Preview A4, never printed) */
+    .logo-resize-handle {
+      display: none;
+    }
+    #previewStage .label-logo-box {
+      outline: 0.3mm dashed rgba(234, 88, 12, 0.35);
+      outline-offset: 0.6mm;
+      transition: outline-color 0.15s ease;
+    }
+    #previewStage .label-logo-box:hover,
+    body.is-resizing-logo #previewStage .label-logo-box {
+      outline: 0.4mm dashed var(--accent);
+    }
+    #previewStage .logo-resize-handle {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: absolute;
+      right: -2.1mm;
+      bottom: -2.1mm;
+      width: 4.2mm;
+      height: 4.2mm;
+      border-radius: 0.9mm;
+      background: var(--accent);
+      color: #fff;
+      font-size: 7pt;
+      line-height: 1;
+      font-weight: 700;
+      cursor: nwse-resize;
+      touch-action: none;
+      box-shadow: 0 1px 4px rgba(20, 20, 19, 0.28);
+      z-index: 5;
+      user-select: none;
+      opacity: 0.88;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    #previewStage .logo-resize-handle:hover,
+    body.is-resizing-logo #previewStage .logo-resize-handle {
+      opacity: 1;
+      transform: scale(1.18);
+    }
+    body.is-resizing-logo {
+      cursor: nwse-resize !important;
+      user-select: none !important;
     }
 
     .label-block {
@@ -1342,6 +1496,12 @@
         background: transparent !important;
         color: transparent !important;
       }
+      .logo-resize-handle {
+        display: none !important;
+      }
+      .label-logo-box {
+        outline: none !important;
+      }
     }
   </style>
 </head>
@@ -1633,6 +1793,24 @@
           </div>
         </div>
 
+        <div class="logo-control-bar">
+          <div class="logo-control-label">
+            <div class="logo-control-title">
+              <span>↔ Ukuran Logo</span>
+              <span class="pill pill-lpk" style="font-size:10px; padding:2px 7px;">Tarik ujung kanan bawah ↘</span>
+            </div>
+            <div class="logo-control-hint">Geser slider atau tarik kotak oranye di ujung kanan bawah logo — bagian alamat otomatis turun mengikuti.</div>
+          </div>
+
+          <div class="logo-slider-wrap">
+            <span style="font-family:var(--font-mono); font-size:11px; color:var(--ink-3);">Kecil</span>
+            <input class="logo-slider" id="logoSizeSlider" type="range" min="5" max="28" step="0.5" value="9" oninput="onLogoSliderInput(this.value)" />
+            <span style="font-family:var(--font-mono); font-size:11px; color:var(--ink-3);">Besar</span>
+            <span class="logo-size-readout" id="logoSizeReadout">9.0 mm (100%)</span>
+            <button class="btn btn-sm" type="button" onclick="resetLogoSize()" title="Kembalikan ukuran logo ke ukuran awal (9 mm)">↺ Reset</button>
+          </div>
+        </div>
+
         <div class="preview-stage" id="previewStage"></div>
       </section>
 
@@ -1867,9 +2045,12 @@
           Deploy <code>Code.gs</code> sebagai Web App (Akses: <strong>Siapa saja / Anyone</strong>), lalu tempel URL-nya di sini. Tanpa URL pun tools tetap bisa dipakai & disimpan lokal.
         </span>
       </div>
-      <div style="display:flex; justify-content:flex-end; gap:8px;">
-        <button class="btn" onclick="closeSettingsModal()">Tutup</button>
-        <button class="btn btn-primary" onclick="saveSettings()">Simpan & Sinkronkan</button>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('gasUrlInput').value = DEFAULT_GAS_URL;">↺ Pakai URL Default</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" onclick="closeSettingsModal()">Tutup</button>
+          <button class="btn btn-primary" onclick="saveSettings()">Simpan & Sinkronkan</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1885,6 +2066,9 @@
        KONFIGURASI DEFAULT
     ================================================================= */
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwfavzlIG2vIW5uT8tK7RvCzY81XOvOYygJFWuMidba9wLDNBB2Po8EEzx2dyiyMvZe/exec';
+    const DEFAULT_LOGO_HEIGHT_MM = 9;
+    const MIN_LOGO_HEIGHT_MM = 5;
+    const MAX_LOGO_HEIGHT_MM = 28;
     const STORAGE_KEY = 'exata_label_studio_memory_v2';
 
     let state = {
@@ -1903,10 +2087,12 @@
       driveLogos: [],
       localLogos: [],
       selectedLogoId: 'NONE',
+      logoHeightMm: DEFAULT_LOGO_HEIGHT_MM,
       history: []
     };
 
     let previewPageIndex = 0; // 0-indexed page in preview mode, or -1 for ALL
+    let currentPreviewScale = 1;
 
     /* ================= CIRCULAR PERCENTAGE LOADER ================= */
     let loaderTimer = null;
@@ -1953,6 +2139,7 @@
           driveLogos: state.driveLogos,
           localLogos: state.localLogos,
           selectedLogoId: state.selectedLogoId,
+          logoHeightMm: state.logoHeightMm,
           history: state.history.slice(0, 250)
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
@@ -1973,7 +2160,10 @@
         state = {
           ...state,
           ...parsed,
-          gasUrl: parsed.gasUrl || DEFAULT_GAS_URL,
+          gasUrl: (parsed.gasUrl && String(parsed.gasUrl).trim()) ? String(parsed.gasUrl).trim() : DEFAULT_GAS_URL,
+          logoHeightMm: (typeof parsed.logoHeightMm === 'number' && !isNaN(parsed.logoHeightMm))
+            ? Math.max(MIN_LOGO_HEIGHT_MM, Math.min(MAX_LOGO_HEIGHT_MM, parsed.logoHeightMm))
+            : DEFAULT_LOGO_HEIGHT_MM,
           draftRecipient: { ...state.draftRecipient, ...(parsed.draftRecipient || {}) },
           senderForm: { ...state.senderForm, ...(parsed.senderForm || {}) },
           recipients: Array.isArray(parsed.recipients) ? parsed.recipients : [],
@@ -2959,6 +3149,76 @@
       persistState();
     }
 
+    /* ================= LOGO SIZE SLIDER & BOTTOM-RIGHT DRAG RESIZE ================= */
+    function applyLogoSizeUI(save = false) {
+      const mm = Math.max(MIN_LOGO_HEIGHT_MM, Math.min(MAX_LOGO_HEIGHT_MM, Number(state.logoHeightMm) || DEFAULT_LOGO_HEIGHT_MM));
+      state.logoHeightMm = Math.round(mm * 2) / 2;
+      document.documentElement.style.setProperty('--logo-h', state.logoHeightMm + 'mm');
+
+      const slider = document.getElementById('logoSizeSlider');
+      const readout = document.getElementById('logoSizeReadout');
+      if (slider) slider.value = String(state.logoHeightMm);
+      if (readout) {
+        const pct = Math.round((state.logoHeightMm / DEFAULT_LOGO_HEIGHT_MM) * 100);
+        readout.textContent = `${state.logoHeightMm.toFixed(1)} mm (${pct}%)`;
+      }
+      if (save) persistState();
+    }
+
+    function onLogoSliderInput(val) {
+      state.logoHeightMm = parseFloat(val);
+      applyLogoSizeUI(true);
+    }
+
+    function resetLogoSize() {
+      state.logoHeightMm = DEFAULT_LOGO_HEIGHT_MM;
+      applyLogoSizeUI(true);
+      showToast('Ukuran logo dikembalikan ke ukuran standar (9.0 mm).', 'info');
+    }
+
+    // Tarik handle ujung kanan bawah logo ke bawah (mendukung mouse & sentuhan layar HP)
+    (function setupLogoCornerDrag() {
+      let dragging = false;
+      let startY = 0;
+      let startMm = DEFAULT_LOGO_HEIGHT_MM;
+
+      const stage = document.getElementById('previewStage');
+      if (!stage) return;
+
+      stage.addEventListener('pointerdown', (e) => {
+        const handle = e.target.closest('[data-logo-resize="1"]');
+        if (!handle) return;
+        e.preventDefault();
+        dragging = true;
+        startY = e.clientY;
+        startMm = Number(state.logoHeightMm) || DEFAULT_LOGO_HEIGHT_MM;
+        document.body.classList.add('is-resizing-logo');
+        try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        e.preventDefault();
+        const dyPx = e.clientY - startY;
+        // 1 mm = 96 / 25.4 px = 3.779527559 px pada skala 100%
+        const pxPerMm = 3.779527559 * (currentPreviewScale || 1);
+        const deltaMm = dyPx / pxPerMm;
+        const nextMm = Math.max(MIN_LOGO_HEIGHT_MM, Math.min(MAX_LOGO_HEIGHT_MM, startMm + deltaMm));
+        state.logoHeightMm = Math.round(nextMm * 2) / 2;
+        applyLogoSizeUI(false);
+      }, { passive: false });
+
+      const stopDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        document.body.classList.remove('is-resizing-logo');
+        persistState();
+      };
+
+      window.addEventListener('pointerup', stopDrag);
+      window.addEventListener('pointercancel', stopDrag);
+    })();
+
     function resizeImageToBase64(file, maxWidth = 560) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -3137,7 +3397,10 @@
           <div class="label-card">
             <div class="label-top-accent"></div>
             <div class="label-header">
-              ${logoHTML}
+              <div class="label-logo-box">
+                ${logoHTML}
+                <div class="logo-resize-handle" data-logo-resize="1" title="Tarik ujung kanan bawah ke bawah untuk atur ukuran logo">↘</div>
+              </div>
               <span class="label-tag-mini">DELIVERY</span>
             </div>
 
@@ -3271,6 +3534,7 @@
       const a4PxWidth = 793.7;
       const a4PxHeight = 1122.5;
       const scale = Math.min(1, availableWidth / a4PxWidth);
+      currentPreviewScale = scale;
 
       pagesToShow.forEach(pIdx => {
         const temp = document.createElement('div');
@@ -3509,6 +3773,7 @@
     (async function initApp() {
       showLoader('Label Studio', 'Memulihkan memori terakhir...');
       loadState();
+      applyLogoSizeUI(false);
       hydrateForms();
       renderAll();
 
