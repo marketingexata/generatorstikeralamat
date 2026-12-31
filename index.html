@@ -919,27 +919,27 @@
     .label-header {
       display: flex;
       align-items: flex-start;
-      justify-content: space-between;
+      justify-content: flex-start;
       min-height: 7mm;
       margin-bottom: 2.2mm;
       padding-bottom: 1.8mm;
       border-bottom: 0.25mm solid #eceae4;
-      gap: 3mm;
       flex-shrink: 0;
+      width: 100%;
     }
     .label-logo-box {
       position: relative;
       display: inline-flex;
       align-items: flex-start;
       justify-content: flex-start;
-      max-width: 72mm;
+      max-width: 100%;
       transform-origin: top left;
       border-radius: 0.8mm;
     }
     .label-logo-img {
       height: var(--logo-h, 9mm);
       width: auto;
-      max-width: 72mm;
+      max-width: 100%;
       object-fit: contain;
       object-position: left top;
       display: block;
@@ -953,18 +953,9 @@
       color: #141413;
       letter-spacing: 0.02em;
       display: inline-block;
+      max-width: 100%;
       transform-origin: top left;
       user-select: none;
-    }
-    .label-tag-mini {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 6.3pt;
-      color: #71717a;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      align-self: flex-start;
-      flex-shrink: 0;
-      padding-top: 0.5mm;
     }
     /* Interactive bottom-right resize handle (ONLY in Preview A4, never printed) */
     .logo-resize-handle {
@@ -1804,7 +1795,7 @@
 
           <div class="logo-slider-wrap">
             <span style="font-family:var(--font-mono); font-size:11px; color:var(--ink-3);">Kecil</span>
-            <input class="logo-slider" id="logoSizeSlider" type="range" min="5" max="28" step="0.5" value="9" oninput="onLogoSliderInput(this.value)" />
+            <input class="logo-slider" id="logoSizeSlider" type="range" min="5" max="36" step="0.5" value="9" oninput="onLogoSliderInput(this.value)" />
             <span style="font-family:var(--font-mono); font-size:11px; color:var(--ink-3);">Besar</span>
             <span class="logo-size-readout" id="logoSizeReadout">9.0 mm (100%)</span>
             <button class="btn btn-sm" type="button" onclick="resetLogoSize()" title="Kembalikan ukuran logo ke ukuran awal (9 mm)">↺ Reset</button>
@@ -2068,7 +2059,7 @@
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwfavzlIG2vIW5uT8tK7RvCzY81XOvOYygJFWuMidba9wLDNBB2Po8EEzx2dyiyMvZe/exec';
     const DEFAULT_LOGO_HEIGHT_MM = 9;
     const MIN_LOGO_HEIGHT_MM = 5;
-    const MAX_LOGO_HEIGHT_MM = 28;
+    const MAX_LOGO_HEIGHT_MM = 36;
     const STORAGE_KEY = 'exata_label_studio_memory_v2';
 
     let state = {
@@ -3401,7 +3392,6 @@
                 ${logoHTML}
                 <div class="logo-resize-handle" data-logo-resize="1" title="Tarik ujung kanan bawah ke bawah untuk atur ukuran logo">↘</div>
               </div>
-              <span class="label-tag-mini">DELIVERY</span>
             </div>
 
             <div class="label-block">
