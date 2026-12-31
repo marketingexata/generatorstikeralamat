@@ -1,0 +1,2283 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Generator Alamat Paket</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-subtle: #fafaf8;
+      --bg-muted: #f3f2ee;
+      --ink: #141413;
+      --ink-2: #4a4945;
+      --ink-3: #83817a;
+      --line: #e6e4de;
+      --line-strong: #cfcbb9;
+      --accent: #ea580c;
+      --accent-soft: #fff4ed;
+      --success: #15803d;
+      --danger: #dc2626;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow-sm: 0 2px 10px rgba(20, 20, 19, 0.04);
+      --shadow-md: 0 12px 32px rgba(20, 20, 19, 0.07);
+      --font-serif: 'Instrument Serif', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* ================= CIRCULAR PERCENTAGE LOADER ================= */
+    .loader-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      opacity: 1;
+      transition: opacity 0.45s cubic-bezier(.22,1,.36,1), visibility 0.45s;
+    }
+    .loader-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .loader-ring-wrap {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      display: grid;
+      place-items: center;
+    }
+    .loader-orbit {
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(234, 88, 12, 0.35);
+      animation: spinSlow 8s linear infinite;
+    }
+    .loader-svg {
+      width: 112px;
+      height: 112px;
+      transform: rotate(-90deg);
+    }
+    .loader-track {
+      fill: none;
+      stroke: var(--bg-muted);
+      stroke-width: 5;
+    }
+    .loader-progress {
+      fill: none;
+      stroke: var(--ink);
+      stroke-width: 5;
+      stroke-linecap: round;
+      stroke-dasharray: 301.59;
+      stroke-dashoffset: 301.59;
+      transition: stroke-dashoffset 0.2s ease-out;
+    }
+    .loader-pct {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+    .loader-text {
+      text-align: center;
+      max-width: 280px;
+    }
+    .loader-title {
+      font-family: var(--font-serif);
+      font-size: 24px;
+      line-height: 1.1;
+      margin: 0 0 6px;
+      letter-spacing: 0.01em;
+    }
+    .loader-sub {
+      font-size: 12.5px;
+      color: var(--ink-3);
+      margin: 0;
+      animation: pulseText 1.6s ease-in-out infinite;
+    }
+    @keyframes spinSlow { to { transform: rotate(360deg); } }
+    @keyframes pulseText { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+
+    /* ================= TOP HEADER ================= */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .header-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 28px;
+      line-height: 1;
+      font-weight: 400;
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+      padding: 4px;
+      border-radius: 999px;
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .nav-btn:hover { color: var(--ink); }
+    .nav-btn.active {
+      background: var(--ink);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(20, 20, 19, 0.16);
+    }
+    .badge-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.18);
+    }
+    .nav-btn:not(.active) .badge-count {
+      background: var(--bg-muted);
+      color: var(--ink-2);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .autosave-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--ink-3);
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+    }
+    .autosave-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.14);
+    }
+
+    /* ================= BUTTONS ================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 16px;
+      min-height: 42px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(.22,1,.36,1);
+      text-decoration: none;
+    }
+    .btn:hover {
+      border-color: var(--ink);
+      transform: translateY(-1px);
+    }
+    .btn:active { transform: translateY(0); }
+    .btn-primary {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: #2b2b29;
+      border-color: #2b2b29;
+    }
+    .btn-accent {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-accent:hover {
+      background: #d44d08;
+      border-color: #d44d08;
+    }
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--ink-2);
+    }
+    .btn-ghost:hover {
+      background: var(--bg-muted);
+      border-color: transparent;
+      color: var(--ink);
+      transform: none;
+    }
+    .btn-danger-soft {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: var(--danger);
+    }
+    .btn-danger-soft:hover {
+      background: #fee2e2;
+      border-color: var(--danger);
+    }
+    .btn-sm {
+      min-height: 34px;
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    /* ================= MAIN LAYOUT ================= */
+    .main-container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 24px 20px 100px;
+    }
+    .view-section {
+      display: none;
+      animation: fadeSlideUp 0.35s cubic-bezier(.22,1,.36,1);
+    }
+    .view-section.active { display: block; }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .editorial-hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    .editorial-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+      margin-bottom: 6px;
+    }
+    .editorial-h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(30px, 4vw, 42px);
+      font-weight: 400;
+      line-height: 1.05;
+      margin: 0;
+    }
+    .editorial-stats {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .stat-item {
+      border-left: 2px solid var(--line);
+      padding-left: 12px;
+    }
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+    .stat-lbl {
+      font-size: 11.5px;
+      color: var(--ink-3);
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .stack { display: flex; flex-direction: column; gap: 20px; }
+
+    /* ================= CARDS & FORMS ================= */
+    .card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.2s ease;
+    }
+    .card:hover { border-color: var(--line-strong); }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--bg-muted);
+    }
+    .card-step {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .card-title {
+      font-family: var(--font-serif);
+      font-size: 24px;
+      font-weight: 400;
+      margin: 2px 0 0;
+      line-height: 1.1;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .col-span-2 { grid-column: 1 / -1; }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .opt-tag {
+      font-weight: 500;
+      font-size: 11px;
+      color: var(--ink-3);
+      background: var(--bg-muted);
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+    .input, .select, .textarea {
+      width: 100%;
+      font-family: var(--font-sans);
+      font-size: 14px;
+      color: var(--ink);
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      min-height: 44px;
+      outline: none;
+      transition: all 0.18s ease;
+    }
+    .textarea {
+      min-height: 82px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      background: #fff;
+      border-color: var(--ink);
+      box-shadow: 0 0 0 3px rgba(20, 20, 19, 0.06);
+    }
+
+    /* ================= SENDER APPLY SCOPE ================= */
+    .scope-box {
+      margin-top: 16px;
+      padding: 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+    }
+    .scope-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      color: var(--ink);
+    }
+    .radio-group {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .radio-card {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: all 0.18s;
+    }
+    .radio-card:has(input:checked) {
+      border-color: var(--ink);
+      background: #fff;
+      box-shadow: 0 0 0 1px var(--ink);
+    }
+    .radio-card input { accent-color: var(--ink); margin: 0; }
+
+    .target-recipients-panel {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--line-strong);
+      display: none;
+    }
+    .target-recipients-panel.open { display: block; animation: fadeSlideUp 0.25s ease; }
+    .checkbox-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+      margin: 8px 0 12px;
+      padding-right: 4px;
+    }
+    .check-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .check-item:hover { border-color: var(--ink-3); }
+    .check-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .check-left span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .check-sender-tag {
+      font-size: 11px;
+      color: var(--ink-3);
+      background: var(--bg-muted);
+      padding: 2px 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    /* ================= LOGO PICKER ================= */
+    .logo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .logo-card {
+      position: relative;
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 8px;
+      background: var(--bg-subtle);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 82px;
+      transition: all 0.2s ease;
+    }
+    .logo-card:hover { border-color: var(--ink-3); background: #fff; }
+    .logo-card.selected {
+      border-color: var(--ink);
+      background: #fff;
+      box-shadow: 0 0 0 2px rgba(20, 20, 19, 0.08);
+    }
+    .logo-card.selected::after {
+      content: '✓';
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: #fff;
+      font-size: 11px;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+    }
+    .logo-card img {
+      max-width: 100%;
+      max-height: 36px;
+      object-fit: contain;
+    }
+    .logo-name {
+      font-size: 10.5px;
+      color: var(--ink-2);
+      text-align: center;
+      width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ================= QUEUE LIST ================= */
+    .queue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .queue-empty {
+      text-align: center;
+      padding: 32px 16px;
+      border: 1.5px dashed var(--line);
+      border-radius: var(--radius-sm);
+      color: var(--ink-3);
+      font-size: 13px;
+    }
+    .queue-item {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+    .queue-item:hover {
+      border-color: var(--ink-3);
+      box-shadow: var(--shadow-sm);
+    }
+    .queue-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .queue-idx {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      margin-right: 6px;
+    }
+    .queue-name { font-weight: 700; font-size: 14.5px; }
+    .queue-meta { font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+    .queue-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--bg-subtle);
+      color: var(--ink-2);
+    }
+    .pill-express {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #fff;
+      letter-spacing: 0.04em;
+    }
+    .pill-reguler {
+      background: #fff;
+      border-color: var(--ink-3);
+      color: var(--ink);
+      letter-spacing: 0.04em;
+    }
+    .queue-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    /* ================= LIVE A4 PREVIEW WRAPPER ================= */
+    .preview-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding: 14px 18px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+    }
+    .preview-stage {
+      background: #efeee9;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 24px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+      overflow-x: auto;
+    }
+    .a4-scaler {
+      position: relative;
+      transform-origin: top left;
+      box-shadow: 0 18px 45px rgba(20, 20, 19, 0.14);
+      background: #fff;
+    }
+
+    /* ================= EXACT A4 LABEL TEMPLATE (SCREEN & PRINT) ================= */
+    .a4-sheet {
+      width: 210mm;
+      height: 297mm;
+      background: #ffffff;
+      padding: 6mm;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 4mm;
+      box-sizing: border-box;
+      position: relative;
+      color: #141413;
+      font-family: 'Plus Jakarta Sans', 'Noto Sans JP', sans-serif;
+    }
+    .label-slot {
+      border: 0.35mm dashed #b8b5ad;
+      border-radius: 2mm;
+      padding: 2.2mm;
+      display: flex;
+      box-sizing: border-box;
+      background: #ffffff;
+      overflow: hidden;
+    }
+    .label-slot.empty-slot {
+      border-color: #e6e4de;
+      background: #fcfcfb;
+      align-items: center;
+      justify-content: center;
+      color: #c7c4bc;
+      font-size: 9pt;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .label-card {
+      width: 100%;
+      height: 100%;
+      border: 0.35mm solid #18181b;
+      border-radius: 1.5mm;
+      padding: 3.6mm 4.2mm;
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+      position: relative;
+      background: #fff;
+    }
+    .label-top-accent {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1mm;
+      background: #141413;
+    }
+    .label-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 9mm;
+      margin-bottom: 2.4mm;
+      padding-bottom: 2mm;
+      border-bottom: 0.25mm solid #eceae4;
+      gap: 3mm;
+    }
+    .label-logo-img {
+      max-height: 9.5mm;
+      max-width: 44mm;
+      object-fit: contain;
+      display: block;
+    }
+    .label-logo-fallback {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-size: 11.5pt;
+      color: #141413;
+      letter-spacing: 0.02em;
+    }
+    .label-tag-mini {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 6.5pt;
+      color: #71717a;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .label-block {
+      display: flex;
+      flex-direction: column;
+      gap: 1.15mm;
+    }
+    /* KUNCI KERAPIAN: Kolom 1 fixed width & rata kiri, kolom 2 titik dua sejajar vertikal! */
+    .lbl-row {
+      display: grid;
+      grid-template-columns: 33mm 2.8mm 1fr;
+      align-items: start;
+      font-size: 7.6pt;
+      line-height: 1.32;
+    }
+    .lbl-key {
+      text-align: left;
+      font-weight: 600;
+      color: #3f3f46;
+      white-space: nowrap;
+    }
+    .lbl-colon {
+      text-align: center;
+      font-weight: 700;
+      color: #141413;
+    }
+    .lbl-val {
+      text-align: left;
+      color: #141413;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+    .lbl-val.strong {
+      font-weight: 700;
+      font-size: 8.1pt;
+    }
+    .lbl-val.mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .label-divider {
+      border: none;
+      border-top: 0.35mm solid #141413;
+      margin: 2.6mm 0;
+      opacity: 0.22;
+    }
+
+    .label-footer {
+      margin-top: auto;
+      padding-top: 2mm;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 0.2mm dashed #d4d4d8;
+    }
+    .label-ship-caption {
+      font-size: 6.4pt;
+      color: #71717a;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 600;
+    }
+    .label-ship-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 7.6pt;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 1mm 3.2mm;
+      border-radius: 1mm;
+    }
+    .label-ship-badge.express {
+      background: #141413;
+      color: #ffffff;
+      border: 0.3mm solid #141413;
+    }
+    .label-ship-badge.reguler {
+      background: #ffffff;
+      color: #141413;
+      border: 0.35mm solid #141413;
+    }
+
+    /* ================= HISTORY TABLE / CARDS ================= */
+    .history-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .history-toolbar .input { flex: 1; min-width: 200px; }
+    .history-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 14px;
+    }
+    .history-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: all 0.2s;
+    }
+    .history-card:hover {
+      border-color: var(--ink-3);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* ================= MODAL & TOAST ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(20, 20, 19, 0.45);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 520px;
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: var(--shadow-md);
+      animation: fadeSlideUp 0.25s ease;
+    }
+
+    .toast-wrap {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: calc(100vw - 32px);
+    }
+    .toast {
+      background: var(--ink);
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      animation: fadeSlideUp 0.25s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .toast.success { border-left: 4px solid #22c55e; }
+    .toast.error { border-left: 4px solid #ef4444; }
+    .toast.info { border-left: 4px solid var(--accent); }
+
+    /* ================= MOBILE BOTTOM NAV ================= */
+    .mobile-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--line);
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    .m-nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-3);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 4px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .m-nav-btn.active {
+      color: var(--ink);
+      background: var(--bg-muted);
+    }
+
+    /* ================= PRINT MOUNT (HIDDEN ON SCREEN) ================= */
+    #print-mount { display: none; }
+
+    /* ================= RESPONSIVE BREAKPOINTS ================= */
+    @media (max-width: 1024px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      .nav-tabs, .autosave-pill { display: none; }
+      .mobile-nav { display: grid; }
+      .header-inner { padding: 12px 14px; }
+      .brand-title { font-size: 24px; }
+      .main-container { padding: 16px 14px 96px; }
+      .card { padding: 16px; }
+      .form-grid, .radio-group { grid-template-columns: 1fr; }
+      .toast-wrap { bottom: 82px; right: 16px; left: 16px; }
+    }
+
+    /* ================= PRINT MODE (EXACT A4 6-UP) ================= */
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+    @media print {
+      html, body {
+        width: 210mm;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .app-shell, .mobile-nav, .loader-overlay, .modal-backdrop, .toast-wrap {
+        display: none !important;
+      }
+      #print-mount {
+        display: block !important;
+      }
+      #print-mount .a4-sheet {
+        page-break-after: always;
+        break-after: page;
+        margin: 0;
+        box-shadow: none;
+      }
+      #print-mount .a4-sheet:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+      .label-slot.empty-slot {
+        border-color: transparent !important;
+        background: transparent !important;
+        color: transparent !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CIRCULAR PERCENTAGE LOADING OVERLAY -->
+  <div class="loader-overlay" id="loaderOverlay">
+    <div class="loader-ring-wrap">
+      <div class="loader-orbit"></div>
+      <svg class="loader-svg" viewBox="0 0 112 112">
+        <circle class="loader-track" cx="56" cy="56" r="48"></circle>
+        <circle class="loader-progress" id="loaderProgress" cx="56" cy="56" r="48"></circle>
+      </svg>
+      <div class="loader-pct" id="loaderPct">0%</div>
+    </div>
+    <div class="loader-text">
+      <h2 class="loader-title" id="loaderTitle">Label Studio</h2>
+      <p class="loader-sub" id="loaderSub">Menyiapkan ruang kerja & memori...</p>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION SHELL -->
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <h1 class="brand-title">Alamat Paket</h1>
+          <span class="brand-tag">A4 • 6-UP</span>
+        </div>
+
+        <nav class="nav-tabs" aria-label="Navigasi Utama">
+          <button class="nav-btn active" data-view="workspace" onclick="switchView('workspace')">
+            Buat Label <span class="badge-count" id="navQueueCount">0</span>
+          </button>
+          <button class="nav-btn" data-view="preview" onclick="switchView('preview')">
+            Preview A4 <span class="badge-count" id="navPageCount">0 Hal</span>
+          </button>
+          <button class="nav-btn" data-view="history" onclick="switchView('history')">
+            Riwayat <span class="badge-count" id="navHistoryCount">0</span>
+          </button>
+        </nav>
+
+        <div class="header-actions">
+          <div class="autosave-pill" id="autosaveStatus" title="Semua ketikan otomatis tersimpan di perangkat">
+            <span class="autosave-dot"></span>
+            <span>Auto-save aktif</span>
+          </div>
+          <button class="btn btn-sm" onclick="openSettingsModal()" title="Pengaturan Google Drive & Spreadsheet">
+            ⚙ Konfigurasi
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="handlePrintAndSave()">
+            🖨 Cetak A4
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <!-- ================= VIEW 1: WORKSPACE ================= -->
+      <section class="view-section active" id="view-workspace">
+        <div class="editorial-hero">
+          <div>
+            <div class="editorial-kicker">Shipping Label Generator • Bilingual EN / JP</div>
+            <h2 class="editorial-h1">Susun & Cetak Label Paket.</h2>
+          </div>
+          <div class="editorial-stats">
+            <div class="stat-item">
+              <div class="stat-val" id="statTotalLabels">0</div>
+              <div class="stat-lbl">Label di antrean</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-val" id="statTotalPages">0</div>
+              <div class="stat-lbl">Lembar A4 (6/hal)</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-val" id="statRemainingSlot">6</div>
+              <div class="stat-lbl">Sisa slot hal. ini</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="workspace-grid">
+          <!-- KOLOM KIRI: INPUT PENERIMA & PENGIRIM -->
+          <div class="stack">
+            <!-- CARD 1: DATA PENERIMA -->
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-step">01 — Data Penerima (宛先)</div>
+                  <h3 class="card-title" id="recipientFormTitle">Tambah Alamat Penerima</h3>
+                </div>
+                <button class="btn btn-ghost btn-sm" id="cancelEditBtn" style="display:none;" onclick="cancelEditRecipient()">Batal Edit</button>
+              </div>
+
+              <div class="form-grid">
+                <div class="field">
+                  <label for="recName">Nama Penerima *</label>
+                  <input class="input" id="recName" type="text" placeholder="Contoh: Yamamoto Naohiro" oninput="saveDraft()" />
+                </div>
+                <div class="field">
+                  <label for="recPhone">Nomor Penerima *</label>
+                  <input class="input" id="recPhone" type="tel" placeholder="Contoh: 090-9173-1812" oninput="saveDraft()" />
+                </div>
+                <div class="field col-span-2">
+                  <label for="recAddress">Alamat Penerima *</label>
+                  <textarea class="textarea" id="recAddress" placeholder="Masukkan alamat lengkap penerima..." oninput="saveDraft()"></textarea>
+                </div>
+                <div class="field">
+                  <label for="recPostal">Kode Pos *</label>
+                  <input class="input" id="recPostal" type="text" placeholder="Contoh: 430-0907" oninput="saveDraft()" />
+                </div>
+                <div class="field">
+                  <label for="recShipping">Jenis Pengiriman</label>
+                  <select class="select" id="recShipping" onchange="saveDraft()">
+                    <option value="Reguler">Reguler</option>
+                    <option value="Express">Express</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;">
+                <button class="btn btn-primary" style="flex:1;" id="addRecipientBtn" onclick="submitRecipient()">
+                  + Tambahkan ke Daftar Cetak
+                </button>
+                <button class="btn" onclick="clearRecipientForm()">Reset Form</button>
+              </div>
+            </div>
+
+            <!-- CARD 2: DATA PENGIRIM -->
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-step">02 — Data Pengirim (差出人)</div>
+                  <h3 class="card-title">Atur Pengirim & Penerapan</h3>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div class="field">
+                  <label for="senderFromSelect">Dari *</label>
+                  <select class="select" id="senderFromSelect" onchange="onSenderDropdownChange()">
+                    <option value="Exata Group">Exata Group</option>
+                    <option value="JLCT Indonesia">JLCT Indonesia</option>
+                    <option value="USER_CUSTOM">User (Isi Sendiri)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="senderPhone">Nomor Pengirim *</label>
+                  <input class="input" id="senderPhone" type="tel" placeholder="Contoh: 0812-3456-7890" oninput="onSenderFieldInput()" />
+                </div>
+                <div class="field col-span-2" id="customSenderWrap" style="display:none;">
+                  <label for="senderCustomName">Nama Pengirim (User) *</label>
+                  <input class="input" id="senderCustomName" type="text" placeholder="Ketik nama pengirim..." oninput="onSenderFieldInput()" />
+                </div>
+                <div class="field col-span-2">
+                  <label for="senderAddress">
+                    <span>Alamat Pengirim</span>
+                    <span class="opt-tag">Opsional — kosong = tidak tampil</span>
+                  </label>
+                  <textarea class="textarea" id="senderAddress" style="min-height:66px;" placeholder="Kosongkan jika bagian alamat pengirim tidak ingin muncul di label..." oninput="onSenderFieldInput()"></textarea>
+                </div>
+              </div>
+
+              <!-- PENERAPAN KE SEMUA ATAU TERTENTU -->
+              <div class="scope-box">
+                <p class="scope-title">Terapkan data pengirim ini ke:</p>
+                <div class="radio-group">
+                  <label class="radio-card">
+                    <input type="radio" name="senderScope" value="all" checked onchange="onScopeChange()" />
+                    <span>Seluruh list alamat</span>
+                  </label>
+                  <label class="radio-card">
+                    <input type="radio" name="senderScope" value="selected" onchange="onScopeChange()" />
+                    <span>Alamat tertentu saja</span>
+                  </label>
+                </div>
+
+                <div class="target-recipients-panel" id="targetRecipientsPanel">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <span style="font-size:12px; color:var(--ink-2); font-weight:600;">Pilih nama penerima:</span>
+                    <div style="display:flex; gap:6px;">
+                      <button type="button" class="btn btn-ghost btn-sm" onclick="toggleAllTargetCheckboxes(true)">Pilih Semua</button>
+                      <button type="button" class="btn btn-ghost btn-sm" onclick="toggleAllTargetCheckboxes(false)">Bersihkan</button>
+                    </div>
+                  </div>
+                  <div class="checkbox-list" id="targetCheckboxList"></div>
+                </div>
+
+                <button class="btn btn-accent" style="width:100%; margin-top:12px;" onclick="applySenderToTargets()">
+                  Terapkan Data Pengirim Sekarang
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- KOLOM KANAN: LOGO DRIVE & ANTREAN ALAMAT -->
+          <div class="stack">
+            <!-- CARD 3: LOGO GOOGLE DRIVE -->
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-step">03 — Branding Logo</div>
+                  <h3 class="card-title">Pilih / Upload Logo Drive</h3>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button class="btn btn-sm" onclick="syncFromCloud(true)">↻ Sync Drive</button>
+                  <label class="btn btn-primary btn-sm" style="cursor:pointer;">
+                    + Upload ke Drive
+                    <input type="file" id="logoUploadInput" accept="image/png,image/jpeg,image/webp" hidden onchange="handleLogoUpload(event)" />
+                  </label>
+                </div>
+              </div>
+              <p style="margin:0; font-size:12.5px; color:var(--ink-3);">
+                Logo yang diupload akan otomatis tersimpan ke folder Google Drive kamu dan langsung bisa dipilih untuk label A4.
+              </p>
+              <div class="logo-grid" id="logoGrid"></div>
+            </div>
+
+            <!-- CARD 4: DAFTAR ANTREAN CETAK -->
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <div class="card-step">04 — Antrean Cetak</div>
+                  <h3 class="card-title">Daftar Penerima (<span id="queueCountHeading">0</span>)</h3>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button class="btn btn-sm" onclick="switchView('preview')">👁 Preview A4</button>
+                  <button class="btn btn-danger-soft btn-sm" onclick="clearAllRecipients()">Hapus Semua</button>
+                </div>
+              </div>
+
+              <div class="queue-list" id="queueList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= VIEW 2: PREVIEW A4 ================= -->
+      <section class="view-section" id="view-preview">
+        <div class="preview-toolbar">
+          <div>
+            <div class="editorial-kicker" style="margin-bottom:2px;">A4 Print Layout • 2 Kolom × 3 Baris (6 Alamat/Lembar)</div>
+            <div style="font-size:13.5px; font-weight:600;" id="previewSummaryText">0 label • 0 halaman A4</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+            <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; cursor:pointer;">
+              <input type="checkbox" id="autoSaveSheetOnPrint" checked style="accent-color:var(--ink);" />
+              Rekap otomatis ke Spreadsheet saat cetak
+            </label>
+            <button class="btn btn-sm" onclick="switchView('workspace')">← Kembali Edit</button>
+            <button class="btn btn-primary" onclick="handlePrintAndSave()">🖨 Cetak Lembar A4</button>
+          </div>
+        </div>
+
+        <div class="preview-stage" id="previewStage"></div>
+      </section>
+
+      <!-- ================= VIEW 3: HISTORY ================= -->
+      <section class="view-section" id="view-history">
+        <div class="editorial-hero">
+          <div>
+            <div class="editorial-kicker">Spreadsheet Sync & Local Cache</div>
+            <h2 class="editorial-h1">Riwayat Pembuatan Alamat.</h2>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn" onclick="syncFromCloud(true)">↻ Muat Ulang dari Spreadsheet</button>
+          </div>
+        </div>
+
+        <div class="history-toolbar">
+          <input class="input" id="historySearch" type="search" placeholder="Cari nama penerima, pengirim, kode pos, atau batch..." oninput="renderHistory()" />
+          <select class="select" id="historyFilterShip" style="max-width:180px;" onchange="renderHistory()">
+            <option value="ALL">Semua Pengiriman</option>
+            <option value="Reguler">Reguler</option>
+            <option value="Express">Express</option>
+          </select>
+        </div>
+
+        <div class="history-list" id="historyList"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="mobile-nav" aria-label="Navigasi Mobile">
+    <button class="m-nav-btn active" data-view="workspace" onclick="switchView('workspace')">
+      <span style="font-size:16px;">✎</span>
+      <span>Input</span>
+    </button>
+    <button class="m-nav-btn" data-view="preview" onclick="switchView('preview')">
+      <span style="font-size:16px;">▦</span>
+      <span>Preview A4</span>
+    </button>
+    <button class="m-nav-btn" data-view="history" onclick="switchView('history')">
+      <span style="font-size:16px;">◷</span>
+      <span>Riwayat</span>
+    </button>
+    <button class="m-nav-btn" onclick="openSettingsModal()">
+      <span style="font-size:16px;">⚙</span>
+      <span>Drive/Sheet</span>
+    </button>
+  </nav>
+
+  <!-- MODAL PENGATURAN GOOGLE APPS SCRIPT -->
+  <div class="modal-backdrop" id="settingsModal" onclick="if(event.target===this) closeSettingsModal()">
+    <div class="modal-box">
+      <div class="card-head" style="margin-bottom:14px;">
+        <div>
+          <div class="card-step">Integrasi Cloud</div>
+          <h3 class="card-title">Koneksi Google Drive & Spreadsheet</h3>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="closeSettingsModal()">✕</button>
+      </div>
+      <div class="field" style="margin-bottom:14px;">
+        <label for="gasUrlInput">URL Web App Google Apps Script</label>
+        <input class="input" id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+        <span style="font-size:11.5px; color:var(--ink-3); line-height:1.45;">
+          Deploy <code>Code.gs</code> sebagai Web App (Akses: <strong>Siapa saja / Anyone</strong>), lalu tempel URL-nya di sini. Tanpa URL pun tools tetap bisa dipakai & disimpan lokal.
+        </span>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn" onclick="closeSettingsModal()">Tutup</button>
+        <button class="btn btn-primary" onclick="saveSettings()">Simpan & Sinkronkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <!-- DEDICATED PRINT MOUNT (EXACT A4 OUTPUT) -->
+  <div id="print-mount"></div>
+
+  <script>
+    /* =================================================================
+       KONFIGURASI DEFAULT (Bisa langsung tempel URL Web App di sini)
+    ================================================================= */
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwfavzlIG2vIW5uT8tK7RvCzY81XOvOYygJFWuMidba9wLDNBB2Po8EEzx2dyiyMvZe/exec'; // Opsional: isi dengan URL Web App Apps Script kamu
+    const STORAGE_KEY = 'exata_label_studio_memory_v1';
+
+    let state = {
+      gasUrl: DEFAULT_GAS_URL,
+      editingId: null,
+      draftRecipient: { name: '', phone: '', address: '', postalCode: '', shippingType: 'Reguler' },
+      senderForm: {
+        fromSelect: 'Exata Group',
+        customName: '',
+        phone: '',
+        address: '',
+        scope: 'all',
+        selectedIds: []
+      },
+      recipients: [],
+      driveLogos: [],
+      localLogos: [],
+      selectedLogoId: 'NONE',
+      history: []
+    };
+
+    /* ================= CIRCULAR PERCENTAGE LOADER ================= */
+    let loaderTimer = null;
+    const CIRCUMFERENCE = 2 * Math.PI * 48; // 301.59
+
+    function setLoaderPercent(pct, subText) {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      const offset = CIRCUMFERENCE - (clamped / 100) * CIRCUMFERENCE;
+      document.getElementById('loaderProgress').style.strokeDashoffset = offset;
+      document.getElementById('loaderPct').textContent = clamped + '%';
+      if (subText) document.getElementById('loaderSub').textContent = subText;
+    }
+
+    function showLoader(title, subText) {
+      clearInterval(loaderTimer);
+      document.getElementById('loaderTitle').textContent = title || 'Label Studio';
+      document.getElementById('loaderOverlay').classList.remove('hidden');
+      let current = 8;
+      setLoaderPercent(current, subText || 'Memproses...');
+      loaderTimer = setInterval(() => {
+        if (current < 88) {
+          current += Math.random() * 9 + 3;
+          setLoaderPercent(Math.min(88, current));
+        }
+      }, 140);
+    }
+
+    function hideLoader(finalText) {
+      clearInterval(loaderTimer);
+      setLoaderPercent(100, finalText || 'Selesai!');
+      setTimeout(() => {
+        document.getElementById('loaderOverlay').classList.add('hidden');
+      }, 320);
+    }
+
+    /* ================= PERSISTENCE (AUTO-SAVE MEMORY) ================= */
+    function persistState() {
+      try {
+        const snapshot = {
+          gasUrl: state.gasUrl,
+          draftRecipient: state.draftRecipient,
+          senderForm: state.senderForm,
+          recipients: state.recipients,
+          driveLogos: state.driveLogos,
+          localLogos: state.localLogos,
+          selectedLogoId: state.selectedLogoId,
+          history: state.history.slice(0, 200)
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+        const pill = document.getElementById('autosaveStatus');
+        if (pill) {
+          pill.querySelector('span:last-child').textContent = 'Tersimpan ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        }
+      } catch (err) {
+        console.warn('LocalStorage penuh atau gagal simpan:', err);
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        state = {
+          ...state,
+          ...parsed,
+          gasUrl: parsed.gasUrl || DEFAULT_GAS_URL,
+          draftRecipient: { ...state.draftRecipient, ...(parsed.draftRecipient || {}) },
+          senderForm: { ...state.senderForm, ...(parsed.senderForm || {}) },
+          recipients: Array.isArray(parsed.recipients) ? parsed.recipients : [],
+          driveLogos: Array.isArray(parsed.driveLogos) ? parsed.driveLogos : [],
+          localLogos: Array.isArray(parsed.localLogos) ? parsed.localLogos : [],
+          history: Array.isArray(parsed.history) ? parsed.history : []
+        };
+      } catch (err) {
+        console.warn('Gagal memulihkan memori:', err);
+      }
+    }
+
+    /* ================= HELPERS ================= */
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(msg, type = 'info') {
+      const wrap = document.getElementById('toastWrap');
+      const el = document.createElement('div');
+      el.className = 'toast ' + type;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        el.style.transition = 'all 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    function getActiveSenderObject() {
+      const fromName = state.senderForm.fromSelect === 'USER_CUSTOM'
+        ? (state.senderForm.customName || '').trim()
+        : state.senderForm.fromSelect;
+      return {
+        from: fromName || 'Exata Group',
+        phone: (state.senderForm.phone || '').trim(),
+        address: (state.senderForm.address || '').trim()
+      };
+    }
+
+    function getAllLogos() {
+      return [...state.driveLogos, ...state.localLogos];
+    }
+
+    function getSelectedLogo() {
+      if (state.selectedLogoId === 'NONE') return null;
+      return getAllLogos().find(l => l.id === state.selectedLogoId) || null;
+    }
+
+    /* ================= NAVIGATION ================= */
+    function switchView(viewName) {
+      document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById('view-' + viewName);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('[data-view]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === viewName);
+      });
+
+      if (viewName === 'preview') {
+        renderPreviewSheets();
+      }
+      if (viewName === 'history') {
+        renderHistory();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* ================= RECIPIENT FORM & QUEUE ================= */
+    function hydrateForms() {
+      document.getElementById('recName').value = state.draftRecipient.name || '';
+      document.getElementById('recPhone').value = state.draftRecipient.phone || '';
+      document.getElementById('recAddress').value = state.draftRecipient.address || '';
+      document.getElementById('recPostal').value = state.draftRecipient.postalCode || '';
+      document.getElementById('recShipping').value = state.draftRecipient.shippingType || 'Reguler';
+
+      document.getElementById('senderFromSelect').value = state.senderForm.fromSelect || 'Exata Group';
+      document.getElementById('senderCustomName').value = state.senderForm.customName || '';
+      document.getElementById('senderPhone').value = state.senderForm.phone || '';
+      document.getElementById('senderAddress').value = state.senderForm.address || '';
+      document.getElementById('customSenderWrap').style.display = state.senderForm.fromSelect === 'USER_CUSTOM' ? 'flex' : 'none';
+
+      const scopeRadio = document.querySelector(`input[name="senderScope"][value="${state.senderForm.scope || 'all'}"]`);
+      if (scopeRadio) scopeRadio.checked = true;
+      document.getElementById('targetRecipientsPanel').classList.toggle('open', state.senderForm.scope === 'selected');
+    }
+
+    function saveDraft() {
+      state.draftRecipient = {
+        name: document.getElementById('recName').value,
+        phone: document.getElementById('recPhone').value,
+        address: document.getElementById('recAddress').value,
+        postalCode: document.getElementById('recPostal').value,
+        shippingType: document.getElementById('recShipping').value
+      };
+      persistState();
+    }
+
+    function clearRecipientForm() {
+      state.editingId = null;
+      state.draftRecipient = { name: '', phone: '', address: '', postalCode: '', shippingType: 'Reguler' };
+      hydrateForms();
+      document.getElementById('recipientFormTitle').textContent = 'Tambah Alamat Penerima';
+      document.getElementById('addRecipientBtn').textContent = '+ Tambahkan ke Daftar Cetak';
+      document.getElementById('cancelEditBtn').style.display = 'none';
+      persistState();
+    }
+
+    function cancelEditRecipient() {
+      clearRecipientForm();
+      showToast('Mode edit dibatalkan.', 'info');
+    }
+
+    function submitRecipient() {
+      saveDraft();
+      const d = state.draftRecipient;
+      if (!d.name.trim() || !d.phone.trim() || !d.address.trim() || !d.postalCode.trim()) {
+        showToast('Mohon lengkapi nama, nomor, alamat, dan kode pos penerima.', 'error');
+        return;
+      }
+
+      const activeSender = getActiveSenderObject();
+
+      if (state.editingId) {
+        const idx = state.recipients.findIndex(r => r.id === state.editingId);
+        if (idx !== -1) {
+          state.recipients[idx] = {
+            ...state.recipients[idx],
+            name: d.name.trim(),
+            phone: d.phone.trim(),
+            address: d.address.trim(),
+            postalCode: d.postalCode.trim(),
+            shippingType: d.shippingType
+          };
+        }
+        showToast('Data penerima diperbarui.', 'success');
+      } else {
+        state.recipients.push({
+          id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name: d.name.trim(),
+          phone: d.phone.trim(),
+          address: d.address.trim(),
+          postalCode: d.postalCode.trim(),
+          shippingType: d.shippingType,
+          sender: { ...activeSender }
+        });
+        showToast('Penerima ditambahkan ke daftar cetak!', 'success');
+      }
+
+      clearRecipientForm();
+      renderAll();
+    }
+
+    function editRecipient(id) {
+      const item = state.recipients.find(r => r.id === id);
+      if (!item) return;
+      state.editingId = id;
+      state.draftRecipient = {
+        name: item.name,
+        phone: item.phone,
+        address: item.address,
+        postalCode: item.postalCode,
+        shippingType: item.shippingType
+      };
+      hydrateForms();
+      document.getElementById('recipientFormTitle').textContent = 'Edit Penerima: ' + item.name;
+      document.getElementById('addRecipientBtn').textContent = '✓ Simpan Perubahan';
+      document.getElementById('cancelEditBtn').style.display = 'inline-flex';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function duplicateRecipient(id) {
+      const item = state.recipients.find(r => r.id === id);
+      if (!item) return;
+      state.recipients.push({
+        ...item,
+        id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        sender: { ...item.sender }
+      });
+      renderAll();
+      showToast('Alamat diduplikasi.', 'info');
+    }
+
+    function removeRecipient(id) {
+      state.recipients = state.recipients.filter(r => r.id !== id);
+      state.senderForm.selectedIds = state.senderForm.selectedIds.filter(x => x !== id);
+      if (state.editingId === id) clearRecipientForm();
+      renderAll();
+      showToast('Alamat dihapus dari antrean.', 'info');
+    }
+
+    function clearAllRecipients() {
+      if (!state.recipients.length) return;
+      if (!confirm('Hapus semua daftar alamat di antrean cetak?')) return;
+      state.recipients = [];
+      state.senderForm.selectedIds = [];
+      clearRecipientForm();
+      renderAll();
+      showToast('Semua antrean dibersihkan.', 'info');
+    }
+
+    /* ================= SENDER & SCOPE MANAGEMENT ================= */
+    function onSenderDropdownChange() {
+      const val = document.getElementById('senderFromSelect').value;
+      state.senderForm.fromSelect = val;
+      document.getElementById('customSenderWrap').style.display = val === 'USER_CUSTOM' ? 'flex' : 'none';
+      persistState();
+    }
+
+    function onSenderFieldInput() {
+      state.senderForm.customName = document.getElementById('senderCustomName').value;
+      state.senderForm.phone = document.getElementById('senderPhone').value;
+      state.senderForm.address = document.getElementById('senderAddress').value;
+      persistState();
+    }
+
+    function onScopeChange() {
+      const checked = document.querySelector('input[name="senderScope"]:checked');
+      state.senderForm.scope = checked ? checked.value : 'all';
+      document.getElementById('targetRecipientsPanel').classList.toggle('open', state.senderForm.scope === 'selected');
+      renderTargetCheckboxes();
+      persistState();
+    }
+
+    function renderTargetCheckboxes() {
+      const box = document.getElementById('targetCheckboxList');
+      if (!state.recipients.length) {
+        box.innerHTML = `<div style="font-size:12px; color:var(--ink-3); padding:8px 0;">Belum ada daftar penerima. Tambahkan penerima dulu di langkah 01.</div>`;
+        return;
+      }
+      box.innerHTML = state.recipients.map(r => {
+        const isChecked = state.senderForm.selectedIds.includes(r.id) ? 'checked' : '';
+        return `
+          <label class="check-item">
+            <div class="check-left">
+              <input type="checkbox" value="${escapeHtml(r.id)}" ${isChecked} onchange="onTargetCheckboxToggle(this)" style="accent-color:var(--ink);" />
+              <span>${escapeHtml(r.name)}</span>
+            </div>
+            <span class="check-sender-tag">Dari: ${escapeHtml(r.sender?.from || '-')}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function onTargetCheckboxToggle(input) {
+      const id = input.value;
+      if (input.checked) {
+        if (!state.senderForm.selectedIds.includes(id)) state.senderForm.selectedIds.push(id);
+      } else {
+        state.senderForm.selectedIds = state.senderForm.selectedIds.filter(x => x !== id);
+      }
+      persistState();
+    }
+
+    function toggleAllTargetCheckboxes(checked) {
+      state.senderForm.selectedIds = checked ? state.recipients.map(r => r.id) : [];
+      renderTargetCheckboxes();
+      persistState();
+    }
+
+    function applySenderToTargets() {
+      onSenderFieldInput();
+      const senderObj = getActiveSenderObject();
+      if (!senderObj.from) {
+        showToast('Isi nama pengirim terlebih dahulu.', 'error');
+        return;
+      }
+      if (!state.recipients.length) {
+        showToast('Pengirim disimpan sebagai default untuk penerima baru.', 'success');
+        persistState();
+        return;
+      }
+
+      if (state.senderForm.scope === 'all') {
+        state.recipients = state.recipients.map(r => ({ ...r, sender: { ...senderObj } }));
+        showToast(`Pengirim "${senderObj.from}" diterapkan ke seluruh (${state.recipients.length}) alamat.`, 'success');
+      } else {
+        if (!state.senderForm.selectedIds.length) {
+          showToast('Pilih minimal 1 nama penerima di daftar centang.', 'error');
+          return;
+        }
+        let count = 0;
+        state.recipients = state.recipients.map(r => {
+          if (state.senderForm.selectedIds.includes(r.id)) {
+            count++;
+            return { ...r, sender: { ...senderObj } };
+          }
+          return r;
+        });
+        showToast(`Pengirim "${senderObj.from}" diterapkan ke ${count} penerima terpilih.`, 'success');
+      }
+      renderAll();
+    }
+
+    /* ================= LOGO DRIVE & UPLOAD MANDIRI ================= */
+    function renderLogos() {
+      const grid = document.getElementById('logoGrid');
+      const all = getAllLogos();
+      let html = `
+        <div class="logo-card ${state.selectedLogoId === 'NONE' ? 'selected' : ''}" onclick="selectLogo('NONE')">
+          <span style="font-family:var(--font-serif); font-size:20px; color:var(--ink-3);">∅</span>
+          <span class="logo-name">Tanpa Logo</span>
+        </div>
+      `;
+      html += all.map(logo => `
+        <div class="logo-card ${state.selectedLogoId === logo.id ? 'selected' : ''}" onclick="selectLogo('${escapeHtml(logo.id)}')" title="${escapeHtml(logo.name)}">
+          <img src="${logo.dataUrl}" alt="${escapeHtml(logo.name)}" />
+          <span class="logo-name">${escapeHtml(logo.name)}</span>
+        </div>
+      `).join('');
+      grid.innerHTML = html;
+    }
+
+    function selectLogo(id) {
+      state.selectedLogoId = id;
+      renderLogos();
+      renderPrintMount();
+      if (document.getElementById('view-preview').classList.contains('active')) {
+        renderPreviewSheets();
+      }
+      persistState();
+    }
+
+    function resizeImageToBase64(file, maxWidth = 560) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+        reader.onload = e => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('File bukan gambar valid.'));
+          img.onload = () => {
+            let w = img.width;
+            let h = img.height;
+            if (w > maxWidth) {
+              h = Math.round((h * maxWidth) / w);
+              w = maxWidth;
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const mime = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+            const dataUrl = canvas.toDataURL(mime, 0.9);
+            const base64Data = dataUrl.split(',')[1];
+            resolve({ dataUrl, base64Data, mimeType: mime });
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleLogoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+
+      showLoader('Upload Logo', 'Mengoptimalkan resolusi logo...');
+      try {
+        const processed = await resizeImageToBase64(file, 560);
+        setLoaderPercent(42, 'Mengirim logo ke Google Drive...');
+
+        if (state.gasUrl) {
+          const res = await fetch(state.gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'uploadLogo',
+              fileName: file.name,
+              mimeType: processed.mimeType,
+              base64Data: processed.base64Data
+            })
+          });
+          const data = await res.json();
+          if (!data.ok) throw new Error(data.error || 'Gagal upload ke Drive.');
+
+          state.driveLogos.unshift(data.logo);
+          state.selectedLogoId = data.logo.id;
+          hideLoader('Logo tersimpan di Drive!');
+          showToast('Logo berhasil diupload ke Google Drive & dipilih.', 'success');
+        } else {
+          // Mode lokal jika belum hubungkan Apps Script
+          const localLogo = {
+            id: 'local_' + Date.now(),
+            name: file.name + ' (Lokal)',
+            mimeType: processed.mimeType,
+            dataUrl: processed.dataUrl
+          };
+          state.localLogos.unshift(localLogo);
+          state.selectedLogoId = localLogo.id;
+          hideLoader('Logo siap dipakai!');
+          showToast('Logo disimpan lokal. Isi URL Apps Script di ⚙ Drive/Sheet untuk upload ke Drive.', 'info');
+        }
+
+        renderLogos();
+        renderPrintMount();
+        persistState();
+      } catch (err) {
+        hideLoader('Terjadi kendala');
+        showToast('Upload gagal: ' + err.message, 'error');
+      }
+    }
+
+    /* ================= RENDER QUEUE & STATS ================= */
+    function renderQueue() {
+      const list = document.getElementById('queueList');
+      const total = state.recipients.length;
+      const pages = total ? Math.ceil(total / 6) : 0;
+      const rem = total === 0 ? 6 : (6 - (total % 6)) % 6;
+
+      document.getElementById('statTotalLabels').textContent = total;
+      document.getElementById('statTotalPages').textContent = pages;
+      document.getElementById('statRemainingSlot').textContent = rem;
+      document.getElementById('queueCountHeading').textContent = total;
+      document.getElementById('navQueueCount').textContent = total;
+      document.getElementById('navPageCount').textContent = pages + ' Hal';
+      document.getElementById('navHistoryCount').textContent = state.history.length;
+
+      if (!total) {
+        list.innerHTML = `
+          <div class="queue-empty">
+            Belum ada alamat di antrean cetak.<br/>
+            Isi <strong>Data Penerima</strong> di sebelah kiri untuk mulai membuat label A4.
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = state.recipients.map((r, i) => {
+        const shipClass = r.shippingType === 'Express' ? 'pill-express' : 'pill-reguler';
+        return `
+          <div class="queue-item">
+            <div class="queue-top">
+              <div>
+                <span class="queue-idx">#${String(i + 1).padStart(2, '0')}</span>
+                <span class="queue-name">${escapeHtml(r.name)}</span>
+              </div>
+              <div class="queue-actions">
+                <button class="btn btn-ghost btn-sm" onclick="editRecipient('${r.id}')" title="Edit">✎</button>
+                <button class="btn btn-ghost btn-sm" onclick="duplicateRecipient('${r.id}')" title="Duplikat">⧉</button>
+                <button class="btn btn-ghost btn-sm" style="color:var(--danger);" onclick="removeRecipient('${r.id}')" title="Hapus">✕</button>
+              </div>
+            </div>
+            <div class="queue-meta">
+              ${escapeHtml(r.phone)} • <strong>${escapeHtml(r.postalCode)}</strong><br/>
+              ${escapeHtml(r.address)}
+            </div>
+            <div class="queue-badges">
+              <span class="pill ${shipClass}">${escapeHtml(r.shippingType.toUpperCase())}</span>
+              <span class="pill">Dari: <strong>${escapeHtml(r.sender?.from || '-')}</strong></span>
+              ${r.sender?.address ? '<span class="pill">Ada alamat pengirim</span>' : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ================= RENDER A4 LABEL TEMPLATE (6 PER PAGE) ================= */
+    function buildLabelCardHTML(item, logo) {
+      const sender = item.sender || getActiveSenderObject();
+      const hasSenderAddr = sender.address && sender.address.trim() !== '';
+      const shipType = (item.shippingType || 'Reguler').toUpperCase();
+      const shipClass = shipType === 'EXPRESS' ? 'express' : 'reguler';
+
+      const logoHTML = logo
+        ? `<img class="label-logo-img" src="${logo.dataUrl}" alt="${escapeHtml(logo.name)}" />`
+        : `<span class="label-logo-fallback">${escapeHtml(sender.from || 'SHIPPING LABEL')}</span>`;
+
+      const senderAddrRow = hasSenderAddr
+        ? `<div class="lbl-row">
+             <span class="lbl-key">Address (住所)</span>
+             <span class="lbl-colon">:</span>
+             <span class="lbl-val">${escapeHtml(sender.address)}</span>
+           </div>`
+        : '';
+
+      return `
+        <div class="label-slot">
+          <div class="label-card">
+            <div class="label-top-accent"></div>
+            <div class="label-header">
+              ${logoHTML}
+              <span class="label-tag-mini">DELIVERY</span>
+            </div>
+
+            <div class="label-block">
+              <div class="lbl-row">
+                <span class="lbl-key">From (差出人)</span>
+                <span class="lbl-colon">:</span>
+                <span class="lbl-val strong">${escapeHtml(sender.from)}</span>
+              </div>
+              <div class="lbl-row">
+                <span class="lbl-key">Phone (電話番号)</span>
+                <span class="lbl-colon">:</span>
+                <span class="lbl-val mono">${escapeHtml(sender.phone || '-')}</span>
+              </div>
+              ${senderAddrRow}
+            </div>
+
+            <hr class="label-divider" />
+
+            <div class="label-block">
+              <div class="lbl-row">
+                <span class="lbl-key">To (宛先)</span>
+                <span class="lbl-colon">:</span>
+                <span class="lbl-val strong">${escapeHtml(item.name)}</span>
+              </div>
+              <div class="lbl-row">
+                <span class="lbl-key">Phone (電話番号)</span>
+                <span class="lbl-colon">:</span>
+                <span class="lbl-val mono">${escapeHtml(item.phone)}</span>
+              </div>
+              <div class="lbl-row">
+                <span class="lbl-key">Address (住所)</span>
+                <span class="lbl-colon">:</span>
+                <span class="lbl-val">${escapeHtml(item.address)}</span>
+              </div>
+              <div class="lbl-row">
+                <span class="lbl-key">Postal Code (郵便番号)</span>
+                <span class="lbl-colon">:</span>
+                <span class="lbl-val mono">${escapeHtml(item.postalCode)}</span>
+              </div>
+            </div>
+
+            <div class="label-footer">
+              <span class="label-ship-caption">Shipping Service / 配送方法</span>
+              <span class="label-ship-badge ${shipClass}">${escapeHtml(shipType)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildAllA4SheetsHTML() {
+      const logo = getSelectedLogo();
+      const total = state.recipients.length;
+      if (!total) return '';
+
+      const pageCount = Math.ceil(total / 6);
+      let sheetsHTML = '';
+
+      for (let p = 0; p < pageCount; p++) {
+        const chunk = state.recipients.slice(p * 6, p * 6 + 6);
+        let slotsHTML = chunk.map(item => buildLabelCardHTML(item, logo)).join('');
+        for (let empty = chunk.length; empty < 6; empty++) {
+          slotsHTML += `<div class="label-slot empty-slot">SLOT ${empty + 1} KOSONG</div>`;
+        }
+        sheetsHTML += `<div class="a4-sheet">${slotsHTML}</div>`;
+      }
+      return sheetsHTML;
+    }
+
+    function renderPrintMount() {
+      document.getElementById('print-mount').innerHTML = buildAllA4SheetsHTML();
+    }
+
+    function renderPreviewSheets() {
+      const stage = document.getElementById('previewStage');
+      const total = state.recipients.length;
+      const pages = total ? Math.ceil(total / 6) : 0;
+      document.getElementById('previewSummaryText').textContent = `${total} label • ${pages} halaman A4`;
+
+      if (!total) {
+        stage.innerHTML = `<div class="queue-empty" style="background:#fff; width:100%; max-width:460px;">Tambahkan minimal 1 alamat penerima di tab <strong>Buat Label</strong> untuk melihat preview lembar A4.</div>`;
+        return;
+      }
+
+      const sheetsHTML = buildAllA4SheetsHTML();
+      const temp = document.createElement('div');
+      temp.innerHTML = sheetsHTML;
+
+      stage.innerHTML = '';
+      const availableWidth = Math.max(280, stage.clientWidth - 28);
+      const a4PxWidth = 793.7; // 210mm at 96dpi
+      const a4PxHeight = 1122.5; // 297mm at 96dpi
+      const scale = Math.min(1, availableWidth / a4PxWidth);
+
+      Array.from(temp.children).forEach((sheetEl, idx) => {
+        const outer = document.createElement('div');
+        outer.style.width = Math.round(a4PxWidth * scale) + 'px';
+        outer.style.height = Math.round(a4PxHeight * scale) + 'px';
+        outer.style.position = 'relative';
+
+        const scaler = document.createElement('div');
+        scaler.className = 'a4-scaler';
+        scaler.style.width = '210mm';
+        scaler.style.height = '297mm';
+        scaler.style.transform = `scale(${scale})`;
+        scaler.appendChild(sheetEl);
+
+        const caption = document.createElement('div');
+        caption.style.cssText = 'font-family:var(--font-mono); font-size:11px; color:var(--ink-3); margin-bottom:8px; text-align:center;';
+        caption.textContent = `HALAMAN ${idx + 1} DARI ${pages} — A4 PORTRAIT`;
+
+        const group = document.createElement('div');
+        group.appendChild(caption);
+        outer.appendChild(scaler);
+        group.appendChild(outer);
+        stage.appendChild(group);
+      });
+    }
+
+    window.addEventListener('resize', () => {
+      if (document.getElementById('view-preview').classList.contains('active')) {
+        renderPreviewSheets();
+      }
+    });
+
+    /* ================= PRINT & REKAP KE SPREADSHEET ================= */
+    async function handlePrintAndSave() {
+      if (!state.recipients.length) {
+        showToast('Belum ada alamat untuk dicetak.', 'error');
+        return;
+      }
+
+      renderPrintMount();
+      const shouldSave = document.getElementById('autoSaveSheetOnPrint').checked;
+
+      if (shouldSave) {
+        const logo = getSelectedLogo();
+        const batchId = 'LBL-' + new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + Math.floor(100 + Math.random() * 900);
+        const nowStr = new Date().toLocaleString('id-ID');
+
+        // Simpan ke riwayat lokal seketika
+        const localEntries = state.recipients.map((r, idx) => ({
+          rowKey: 'local_' + Date.now() + '_' + idx,
+          timestamp: nowStr,
+          batchId,
+          senderFrom: r.sender?.from || '',
+          senderPhone: r.sender?.phone || '',
+          senderAddress: r.sender?.address || '',
+          name: r.name,
+          phone: r.phone,
+          address: r.address,
+          postalCode: r.postalCode,
+          shippingType: r.shippingType,
+          logoName: logo ? logo.name : 'Tanpa Logo'
+        }));
+
+        if (state.gasUrl) {
+          showLoader('Rekap Spreadsheet', 'Menyimpan riwayat alamat ke Google Sheet...');
+          try {
+            const res = await fetch(state.gasUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'saveHistory',
+                batchId,
+                logoName: logo ? logo.name : 'Tanpa Logo',
+                items: state.recipients
+              })
+            });
+            const data = await res.json();
+            if (!data.ok) throw new Error(data.error || 'Gagal menyimpan ke Spreadsheet.');
+            state.history = data.history || [...localEntries, ...state.history];
+            hideLoader('Terekap ke Spreadsheet!');
+            showToast(`${state.recipients.length} alamat berhasil terekap ke Spreadsheet.`, 'success');
+          } catch (err) {
+            state.history = [...localEntries, ...state.history];
+            hideLoader('Disimpan lokal');
+            showToast('Gagal sync Spreadsheet (tersimpan lokal): ' + err.message, 'error');
+          }
+        } else {
+          state.history = [...localEntries, ...state.history];
+          showToast('Tersimpan di Riwayat lokal. Hubungkan Apps Script untuk rekap otomatis ke Spreadsheet.', 'info');
+        }
+
+        renderQueue();
+        renderHistory();
+        persistState();
+      }
+
+      // Beri jeda sejenak agar overlay loader selesai menghilang sebelum dialog print muncul
+      setTimeout(() => {
+        window.print();
+      }, 360);
+    }
+
+    /* ================= HISTORY RENDER & RELOAD ================= */
+    function renderHistory() {
+      const wrap = document.getElementById('historyList');
+      const q = (document.getElementById('historySearch').value || '').toLowerCase().trim();
+      const shipFilter = document.getElementById('historyFilterShip').value;
+
+      const filtered = state.history.filter(h => {
+        if (shipFilter !== 'ALL' && h.shippingType !== shipFilter) return false;
+        if (!q) return true;
+        const hay = `${h.name} ${h.phone} ${h.address} ${h.postalCode} ${h.senderFrom} ${h.batchId}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      document.getElementById('navHistoryCount').textContent = state.history.length;
+
+      if (!filtered.length) {
+        wrap.innerHTML = `<div class="queue-empty" style="grid-column:1/-1;">Belum ada riwayat alamat yang cocok.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = filtered.map((h, i) => {
+        const shipClass = h.shippingType === 'Express' ? 'pill-express' : 'pill-reguler';
+        return `
+          <div class="history-card">
+            <div class="queue-top">
+              <div>
+                <div style="font-family:var(--font-mono); font-size:10.5px; color:var(--ink-3);">${escapeHtml(h.timestamp)} • ${escapeHtml(h.batchId)}</div>
+                <div class="queue-name" style="margin-top:3px;">${escapeHtml(h.name)}</div>
+              </div>
+              <span class="pill ${shipClass}">${escapeHtml((h.shippingType || 'Reguler').toUpperCase())}</span>
+            </div>
+            <div class="queue-meta">
+              ${escapeHtml(h.phone)} • <strong>${escapeHtml(h.postalCode)}</strong><br/>
+              ${escapeHtml(h.address)}
+            </div>
+            <div style="font-size:11.5px; color:var(--ink-3); border-top:1px solid var(--bg-muted); padding-top:8px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <span>Dari: <strong style="color:var(--ink-2);">${escapeHtml(h.senderFrom)}</strong></span>
+              <button class="btn btn-sm" onclick="reloadFromHistory(${i}, '${escapeHtml(h.rowKey)}')">+ Muat ke Antrean</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function reloadFromHistory(index, rowKey) {
+      const h = state.history.find(x => x.rowKey === rowKey);
+      if (!h) return;
+      state.recipients.push({
+        id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name: h.name,
+        phone: h.phone,
+        address: h.address,
+        postalCode: h.postalCode,
+        shippingType: h.shippingType || 'Reguler',
+        sender: {
+          from: h.senderFrom || 'Exata Group',
+          phone: h.senderPhone || '',
+          address: h.senderAddress || ''
+        }
+      });
+      renderAll();
+      showToast(`"${h.name}" dimuat kembali ke antrean cetak.`, 'success');
+    }
+
+    /* ================= CLOUD SYNC & SETTINGS ================= */
+    function openSettingsModal() {
+      document.getElementById('gasUrlInput').value = state.gasUrl || '';
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.remove('open');
+    }
+
+    async function saveSettings() {
+      const url = document.getElementById('gasUrlInput').value.trim();
+      state.gasUrl = url;
+      persistState();
+      closeSettingsModal();
+      if (url) {
+        await syncFromCloud(true);
+      } else {
+        showToast('URL dikosongkan. Berjalan dalam mode lokal.', 'info');
+      }
+    }
+
+    async function syncFromCloud(manual = false) {
+      if (!state.gasUrl) {
+        if (manual) {
+          showToast('Tempel dulu URL Web App Google Apps Script di menu ⚙ Drive/Sheet.', 'info');
+          openSettingsModal();
+        }
+        return;
+      }
+
+      showLoader('Sinkronisasi Cloud', 'Mengambil daftar logo Drive & riwayat Spreadsheet...');
+      try {
+        const res = await fetch(state.gasUrl + '?action=init');
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Gagal membaca data cloud.');
+
+        if (Array.isArray(data.logos)) state.driveLogos = data.logos;
+        if (Array.isArray(data.history)) state.history = data.history;
+
+        renderAll();
+        hideLoader('Sinkronisasi berhasil!');
+        if (manual) showToast(`Sync sukses: ${state.driveLogos.length} logo & ${state.history.length} riwayat.`, 'success');
+      } catch (err) {
+        hideLoader('Menggunakan cache lokal');
+        if (manual) showToast('Gagal sync cloud: ' + err.message, 'error');
+      }
+    }
+
+    /* ================= MASTER RENDER & BOOTSTRAP ================= */
+    function renderAll() {
+      renderQueue();
+      renderTargetCheckboxes();
+      renderLogos();
+      renderPrintMount();
+      renderHistory();
+      if (document.getElementById('view-preview').classList.contains('active')) {
+        renderPreviewSheets();
+      }
+      persistState();
+    }
+
+    window.addEventListener('beforeunload', persistState);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') persistState();
+    });
+
+    (async function initApp() {
+      showLoader('Label Studio', 'Memulihkan memori terakhir...');
+      loadState();
+      hydrateForms();
+      renderAll();
+
+      if (state.gasUrl) {
+        await syncFromCloud(false);
+      } else {
+        setTimeout(() => hideLoader('Siap digunakan!'), 650);
+      }
+    })();
+  </script>
+</body>
+</html>
