@@ -3,10 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>Generator Alamat Paket</title>
+  <title>Alamat Paket</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- SheetJS untuk membaca Excel (.xlsx, .xls, .csv) langsung di browser -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script>
+    if (typeof XLSX === 'undefined') {
+      document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>');
+    }
+  </script>
 
   <style>
     :root {
@@ -21,11 +28,14 @@
       --accent: #ea580c;
       --accent-soft: #fff4ed;
       --success: #15803d;
+      --success-soft: #f0fdf4;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
       --danger: #dc2626;
       --radius: 14px;
       --radius-sm: 10px;
       --shadow-sm: 0 2px 10px rgba(20, 20, 19, 0.04);
-      --shadow-md: 0 12px 32px rgba(20, 20, 19, 0.07);
+      --shadow-md: 0 14px 38px rgba(20, 20, 19, 0.10);
       --font-serif: 'Instrument Serif', Georgia, serif;
       --font-sans: 'Plus Jakarta Sans', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
       --font-mono: 'JetBrains Mono', monospace;
@@ -56,7 +66,7 @@
       justify-content: center;
       gap: 20px;
       opacity: 1;
-      transition: opacity 0.45s cubic-bezier(.22,1,.36,1), visibility 0.45s;
+      transition: opacity 0.42s cubic-bezier(.22,1,.36,1), visibility 0.42s;
     }
     .loader-overlay.hidden {
       opacity: 0;
@@ -74,7 +84,7 @@
       position: absolute;
       inset: -8px;
       border-radius: 50%;
-      border: 1.5px dashed rgba(234, 88, 12, 0.35);
+      border: 1.5px dashed rgba(234, 88, 12, 0.38);
       animation: spinSlow 8s linear infinite;
     }
     .loader-svg {
@@ -94,7 +104,7 @@
       stroke-linecap: round;
       stroke-dasharray: 301.59;
       stroke-dashoffset: 301.59;
-      transition: stroke-dashoffset 0.2s ease-out;
+      transition: stroke-dashoffset 0.18s ease-out;
     }
     .loader-pct {
       position: absolute;
@@ -106,14 +116,13 @@
     }
     .loader-text {
       text-align: center;
-      max-width: 280px;
+      max-width: 300px;
     }
     .loader-title {
       font-family: var(--font-serif);
-      font-size: 24px;
+      font-size: 25px;
       line-height: 1.1;
       margin: 0 0 6px;
-      letter-spacing: 0.01em;
     }
     .loader-sub {
       font-size: 12.5px;
@@ -129,7 +138,7 @@
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       border-bottom: 1px solid var(--line);
@@ -137,11 +146,11 @@
     .header-inner {
       max-width: 1380px;
       margin: 0 auto;
-      padding: 14px 20px;
+      padding: 13px 20px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
     }
     .brand {
       display: flex;
@@ -184,7 +193,7 @@
       font-family: var(--font-sans);
       font-size: 13px;
       font-weight: 600;
-      padding: 8px 16px;
+      padding: 8px 15px;
       border-radius: 999px;
       cursor: pointer;
       transition: all 0.2s ease;
@@ -214,7 +223,7 @@
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
     .autosave-pill {
       display: inline-flex;
@@ -244,7 +253,7 @@
       font-family: var(--font-sans);
       font-size: 13px;
       font-weight: 600;
-      padding: 10px 16px;
+      padding: 10px 15px;
       min-height: 42px;
       border-radius: var(--radius-sm);
       border: 1px solid var(--line);
@@ -253,18 +262,20 @@
       cursor: pointer;
       transition: all 0.2s cubic-bezier(.22,1,.36,1);
       text-decoration: none;
+      white-space: nowrap;
     }
-    .btn:hover {
+    .btn:hover:not(:disabled) {
       border-color: var(--ink);
       transform: translateY(-1px);
     }
-    .btn:active { transform: translateY(0); }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn-primary {
       background: var(--ink);
       border-color: var(--ink);
       color: #fff;
     }
-    .btn-primary:hover {
+    .btn-primary:hover:not(:disabled) {
       background: #2b2b29;
       border-color: #2b2b29;
     }
@@ -273,16 +284,25 @@
       border-color: var(--accent);
       color: #fff;
     }
-    .btn-accent:hover {
+    .btn-accent:hover:not(:disabled) {
       background: #d44d08;
       border-color: #d44d08;
+    }
+    .btn-soft-accent {
+      background: var(--accent-soft);
+      border-color: #fed7aa;
+      color: #c2410c;
+    }
+    .btn-soft-accent:hover:not(:disabled) {
+      background: #ffedd5;
+      border-color: var(--accent);
     }
     .btn-ghost {
       background: transparent;
       border-color: transparent;
       color: var(--ink-2);
     }
-    .btn-ghost:hover {
+    .btn-ghost:hover:not(:disabled) {
       background: var(--bg-muted);
       border-color: transparent;
       color: var(--ink);
@@ -293,7 +313,7 @@
       border-color: #fecaca;
       color: var(--danger);
     }
-    .btn-danger-soft:hover {
+    .btn-danger-soft:hover:not(:disabled) {
       background: #fee2e2;
       border-color: var(--danger);
     }
@@ -308,7 +328,7 @@
     .main-container {
       max-width: 1380px;
       margin: 0 auto;
-      padding: 24px 20px 100px;
+      padding: 24px 20px 104px;
     }
     .view-section {
       display: none;
@@ -349,6 +369,7 @@
       display: flex;
       gap: 20px;
       flex-wrap: wrap;
+      align-items: center;
     }
     .stat-item {
       border-left: 2px solid var(--line);
@@ -391,6 +412,7 @@
       margin-bottom: 18px;
       padding-bottom: 12px;
       border-bottom: 1px solid var(--bg-muted);
+      flex-wrap: wrap;
     }
     .card-step {
       font-family: var(--font-mono);
@@ -408,6 +430,31 @@
       line-height: 1.1;
     }
 
+    /* Bulk Banner CTA inside Workspace */
+    .bulk-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 18px;
+      background: linear-gradient(135deg, #fafaf8 0%, #fff7f2 100%);
+      border: 1px solid #fed7aa;
+      border-radius: var(--radius);
+      flex-wrap: wrap;
+    }
+    .bulk-banner-text h4 {
+      margin: 0 0 3px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .bulk-banner-text p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      line-height: 1.4;
+    }
+
     .form-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -422,10 +469,11 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 6px;
     }
     .opt-tag {
       font-weight: 500;
-      font-size: 11px;
+      font-size: 10.5px;
       color: var(--ink-3);
       background: var(--bg-muted);
       padding: 1px 7px;
@@ -434,18 +482,18 @@
     .input, .select, .textarea {
       width: 100%;
       font-family: var(--font-sans);
-      font-size: 14px;
+      font-size: 13.5px;
       color: var(--ink);
       background: var(--bg-subtle);
       border: 1px solid var(--line);
       border-radius: var(--radius-sm);
       padding: 10px 12px;
-      min-height: 44px;
+      min-height: 42px;
       outline: none;
       transition: all 0.18s ease;
     }
     .textarea {
-      min-height: 82px;
+      min-height: 78px;
       resize: vertical;
       line-height: 1.45;
     }
@@ -505,7 +553,7 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      max-height: 180px;
+      max-height: 210px;
       overflow-y: auto;
       margin: 8px 0 12px;
       padding-right: 4px;
@@ -593,10 +641,20 @@
     }
 
     /* ================= QUEUE LIST ================= */
+    .queue-toolbar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .queue-toolbar .input { flex: 1; min-width: 160px; min-height: 38px; padding: 7px 11px; font-size: 12.5px; }
     .queue-list {
       display: flex;
       flex-direction: column;
       gap: 10px;
+      max-height: 620px;
+      overflow-y: auto;
+      padding-right: 4px;
     }
     .queue-empty {
       text-align: center;
@@ -605,15 +663,16 @@
       border-radius: var(--radius-sm);
       color: var(--ink-3);
       font-size: 13px;
+      line-height: 1.5;
     }
     .queue-item {
       border: 1px solid var(--line);
       border-radius: 12px;
-      padding: 14px;
+      padding: 13px 14px;
       background: #fff;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 7px;
       transition: all 0.2s ease;
     }
     .queue-item:hover {
@@ -632,11 +691,11 @@
       color: var(--ink-3);
       margin-right: 6px;
     }
-    .queue-name { font-weight: 700; font-size: 14.5px; }
-    .queue-meta { font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+    .queue-name { font-weight: 700; font-size: 14px; }
+    .queue-meta { font-size: 12.2px; color: var(--ink-2); line-height: 1.45; }
     .queue-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .pill {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 600;
       padding: 3px 9px;
       border-radius: 999px;
@@ -644,6 +703,8 @@
       background: var(--bg-subtle);
       color: var(--ink-2);
     }
+    .pill-clickable { cursor: pointer; user-select: none; }
+    .pill-clickable:hover { opacity: 0.85; }
     .pill-express {
       background: var(--ink);
       border-color: var(--ink);
@@ -656,9 +717,24 @@
       color: var(--ink);
       letter-spacing: 0.04em;
     }
+    .pill-lpk {
+      background: var(--accent-soft);
+      border-color: #fed7aa;
+      color: #c2410c;
+    }
+    .pill-auto {
+      background: var(--success-soft);
+      border-color: #bbf7d0;
+      color: var(--success);
+    }
+    .pill-warn {
+      background: var(--warn-soft);
+      border-color: #fde68a;
+      color: var(--warn);
+    }
     .queue-actions {
       display: flex;
-      gap: 6px;
+      gap: 4px;
       flex-shrink: 0;
     }
 
@@ -674,6 +750,12 @@
       background: var(--bg-subtle);
       border: 1px solid var(--line);
       border-radius: var(--radius);
+    }
+    .preview-pager {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
     .preview-stage {
       background: #efeee9;
@@ -711,7 +793,7 @@
     .label-slot {
       border: 0.35mm dashed #b8b5ad;
       border-radius: 2mm;
-      padding: 2.2mm;
+      padding: 2mm;
       display: flex;
       box-sizing: border-box;
       background: #ffffff;
@@ -731,7 +813,7 @@
       height: 100%;
       border: 0.35mm solid #18181b;
       border-radius: 1.5mm;
-      padding: 3.6mm 4.2mm;
+      padding: 3.4mm 4mm;
       display: flex;
       flex-direction: column;
       box-sizing: border-box;
@@ -750,14 +832,14 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      min-height: 9mm;
-      margin-bottom: 2.4mm;
-      padding-bottom: 2mm;
+      min-height: 8.5mm;
+      margin-bottom: 2.2mm;
+      padding-bottom: 1.8mm;
       border-bottom: 0.25mm solid #eceae4;
       gap: 3mm;
     }
     .label-logo-img {
-      max-height: 9.5mm;
+      max-height: 9mm;
       max-width: 44mm;
       object-fit: contain;
       display: block;
@@ -770,7 +852,7 @@
     }
     .label-tag-mini {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 6.5pt;
+      font-size: 6.3pt;
       color: #71717a;
       text-transform: uppercase;
       letter-spacing: 0.08em;
@@ -779,15 +861,15 @@
     .label-block {
       display: flex;
       flex-direction: column;
-      gap: 1.15mm;
+      gap: 1.05mm;
     }
-    /* KUNCI KERAPIAN: Kolom 1 fixed width & rata kiri, kolom 2 titik dua sejajar vertikal! */
+    /* Kolom 1 rata kiri dengan lebar tetap, Kolom 2 titik dua sejajar vertikal */
     .lbl-row {
       display: grid;
-      grid-template-columns: 33mm 2.8mm 1fr;
+      grid-template-columns: 32.5mm 2.6mm 1fr;
       align-items: start;
-      font-size: 7.6pt;
-      line-height: 1.32;
+      font-size: 7.35pt;
+      line-height: 1.3;
     }
     .lbl-key {
       text-align: left;
@@ -808,31 +890,31 @@
     }
     .lbl-val.strong {
       font-weight: 700;
-      font-size: 8.1pt;
+      font-size: 7.9pt;
     }
     .lbl-val.mono {
       font-family: 'JetBrains Mono', monospace;
       font-weight: 600;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.02em;
     }
 
     .label-divider {
       border: none;
       border-top: 0.35mm solid #141413;
-      margin: 2.6mm 0;
+      margin: 2.3mm 0;
       opacity: 0.22;
     }
 
     .label-footer {
       margin-top: auto;
-      padding-top: 2mm;
+      padding-top: 1.8mm;
       display: flex;
       align-items: center;
       justify-content: space-between;
       border-top: 0.2mm dashed #d4d4d8;
     }
     .label-ship-caption {
-      font-size: 6.4pt;
+      font-size: 6.2pt;
       color: #71717a;
       text-transform: uppercase;
       letter-spacing: 0.08em;
@@ -840,11 +922,11 @@
     }
     .label-ship-badge {
       font-family: 'JetBrains Mono', monospace;
-      font-size: 7.6pt;
+      font-size: 7.5pt;
       font-weight: 700;
       letter-spacing: 0.1em;
       text-transform: uppercase;
-      padding: 1mm 3.2mm;
+      padding: 0.9mm 3mm;
       border-radius: 1mm;
     }
     .label-ship-badge.express {
@@ -858,7 +940,266 @@
       border: 0.35mm solid #141413;
     }
 
-    /* ================= HISTORY TABLE / CARDS ================= */
+    /* ================= BULK EXCEL IMPORT WIZARD MODAL ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(20, 20, 19, 0.48);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 520px;
+      background: #fff;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: var(--shadow-md);
+      animation: fadeSlideUp 0.25s ease;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-box.modal-xl {
+      max-width: 1040px;
+      padding: 0;
+      overflow: hidden;
+    }
+    .wizard-header {
+      padding: 18px 24px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #fff;
+    }
+    .wizard-steps {
+      display: flex;
+      gap: 8px;
+      padding: 12px 24px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--line);
+      overflow-x: auto;
+    }
+    .w-step-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-3);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .w-step-pill .num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--bg-muted);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .w-step-pill.active {
+      background: #fff;
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+    .w-step-pill.active .num {
+      background: var(--ink);
+      color: #fff;
+    }
+    .w-step-pill.done {
+      color: var(--success);
+    }
+    .w-step-pill.done .num {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .wizard-body {
+      padding: 20px 24px;
+      overflow-y: auto;
+      flex: 1;
+      background: #fff;
+    }
+    .wizard-footer {
+      padding: 14px 24px;
+      border-top: 1px solid var(--line);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .dropzone {
+      border: 2px dashed var(--line-strong);
+      border-radius: 14px;
+      padding: 36px 20px;
+      text-align: center;
+      background: var(--bg-subtle);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .dropzone-icon {
+      font-size: 34px;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .sheet-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .sheet-card {
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.18s;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sheet-card:hover { border-color: var(--ink-3); }
+    .sheet-card.selected {
+      border-color: var(--ink);
+      background: var(--bg-subtle);
+      box-shadow: 0 0 0 1px var(--ink);
+    }
+    .sheet-card-name { font-weight: 700; font-size: 14px; }
+    .sheet-card-meta { font-size: 11.5px; color: var(--ink-3); font-family: var(--font-mono); }
+
+    .mapping-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding: 16px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+
+    .summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .table-scroll {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: auto;
+      max-height: 330px;
+      background: #fff;
+    }
+    .imp-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.2px;
+      min-width: 720px;
+    }
+    .imp-table th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--bg-subtle);
+      color: var(--ink-2);
+      font-weight: 700;
+      text-align: left;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+    .imp-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--bg-muted);
+      vertical-align: top;
+      line-height: 1.4;
+    }
+    .imp-table tr:hover td { background: #fafaf8; }
+    .imp-table tr.row-muted td { opacity: 0.55; background: #fcfcfb; }
+
+    .ship-mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .ship-mode-card {
+      border: 1.5px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      cursor: pointer;
+      background: #fff;
+      transition: all 0.18s;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .ship-mode-card:hover { border-color: var(--ink-3); }
+    .ship-mode-card.active {
+      border-color: var(--ink);
+      background: var(--bg-subtle);
+      box-shadow: 0 0 0 1px var(--ink);
+    }
+    .ship-mode-title { font-weight: 700; font-size: 14px; }
+    .ship-mode-desc { font-size: 12px; color: var(--ink-3); line-height: 1.4; }
+
+    .mixed-list {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      max-height: 290px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .mixed-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--bg-muted);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .mixed-row:last-child { border-bottom: none; }
+    .mixed-row:hover { background: var(--bg-subtle); }
+    .mixed-row-info { min-width: 0; }
+    .mixed-row-name { font-weight: 700; font-size: 13px; }
+    .mixed-row-addr {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 560px;
+    }
+
+    /* ================= HISTORY ================= */
     .history-toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -886,34 +1227,12 @@
       box-shadow: var(--shadow-sm);
     }
 
-    /* ================= MODAL & TOAST ================= */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 80;
-      background: rgba(20, 20, 19, 0.45);
-      backdrop-filter: blur(4px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal-box {
-      width: 100%;
-      max-width: 520px;
-      background: #fff;
-      border-radius: 16px;
-      padding: 24px;
-      box-shadow: var(--shadow-md);
-      animation: fadeSlideUp 0.25s ease;
-    }
-
+    /* ================= TOAST ================= */
     .toast-wrap {
       position: fixed;
       bottom: 24px;
       right: 24px;
-      z-index: 90;
+      z-index: 95;
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -928,9 +1247,6 @@
       font-weight: 500;
       box-shadow: var(--shadow-md);
       animation: fadeSlideUp 0.25s ease;
-      display: flex;
-      align-items: center;
-      gap: 8px;
     }
     .toast.success { border-left: 4px solid #22c55e; }
     .toast.error { border-left: 4px solid #ef4444; }
@@ -947,7 +1263,7 @@
       background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(12px);
       border-top: 1px solid var(--line);
-      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
       grid-template-columns: repeat(4, 1fr);
       gap: 4px;
     }
@@ -971,22 +1287,24 @@
       background: var(--bg-muted);
     }
 
-    /* ================= PRINT MOUNT (HIDDEN ON SCREEN) ================= */
     #print-mount { display: none; }
 
-    /* ================= RESPONSIVE BREAKPOINTS ================= */
+    /* ================= RESPONSIVE ================= */
     @media (max-width: 1024px) {
       .workspace-grid { grid-template-columns: 1fr; }
+      .mapping-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 768px) {
       .nav-tabs, .autosave-pill { display: none; }
       .mobile-nav { display: grid; }
-      .header-inner { padding: 12px 14px; }
-      .brand-title { font-size: 24px; }
+      .header-inner { padding: 11px 14px; }
+      .brand-title { font-size: 23px; }
       .main-container { padding: 16px 14px 96px; }
       .card { padding: 16px; }
-      .form-grid, .radio-group { grid-template-columns: 1fr; }
+      .form-grid, .radio-group, .mapping-grid, .ship-mode-grid { grid-template-columns: 1fr; }
+      .wizard-header, .wizard-steps, .wizard-body, .wizard-footer { padding-left: 14px; padding-right: 14px; }
       .toast-wrap { bottom: 82px; right: 16px; left: 16px; }
+      .mixed-row-addr { max-width: 220px; }
     }
 
     /* ================= PRINT MODE (EXACT A4 6-UP) ================= */
@@ -1050,7 +1368,7 @@
     <header class="app-header">
       <div class="header-inner">
         <div class="brand">
-          <h1 class="brand-title">Alamat Paket</h1>
+          <h1 class="brand-title">Label Studio</h1>
           <span class="brand-tag">A4 • 6-UP</span>
         </div>
 
@@ -1067,12 +1385,15 @@
         </nav>
 
         <div class="header-actions">
-          <div class="autosave-pill" id="autosaveStatus" title="Semua ketikan otomatis tersimpan di perangkat">
+          <div class="autosave-pill" id="autosaveStatus" title="Semua ketikan & daftar otomatis tersimpan di browser">
             <span class="autosave-dot"></span>
             <span>Auto-save aktif</span>
           </div>
+          <button class="btn btn-soft-accent btn-sm" onclick="openImportModal()">
+            📊 Import Excel
+          </button>
           <button class="btn btn-sm" onclick="openSettingsModal()" title="Pengaturan Google Drive & Spreadsheet">
-            ⚙ Konfigurasi
+            ⚙ Drive/Sheet
           </button>
           <button class="btn btn-primary btn-sm" onclick="handlePrintAndSave()">
             🖨 Cetak A4
@@ -1086,7 +1407,7 @@
       <section class="view-section active" id="view-workspace">
         <div class="editorial-hero">
           <div>
-            <div class="editorial-kicker">Shipping Label Generator • Bilingual EN / JP</div>
+            <div class="editorial-kicker">Shipping Label Generator • Bilingual EN / JP • Excel Bulk Import</div>
             <h2 class="editorial-h1">Susun & Cetak Label Paket.</h2>
           </div>
           <div class="editorial-stats">
@@ -1106,9 +1427,20 @@
         </div>
 
         <div class="workspace-grid">
-          <!-- KOLOM KIRI: INPUT PENERIMA & PENGIRIM -->
+          <!-- KOLOM KIRI: BULK IMPORT + INPUT PENERIMA + PENGIRIM -->
           <div class="stack">
-            <!-- CARD 1: DATA PENERIMA -->
+            <!-- BANNER BULK IMPORT EXCEL -->
+            <div class="bulk-banner">
+              <div class="bulk-banner-text">
+                <h4>Punya banyak alamat di Excel? Import sekaligus!</h4>
+                <p>Pilih sheet, cek kolom otomatis (fallback Nama LPK), pisahkan kode pos dari alamat, dan atur Reguler/Express.</p>
+              </div>
+              <button class="btn btn-accent" onclick="openImportModal()">
+                📊 Import Bulk Excel (.xlsx)
+              </button>
+            </div>
+
+            <!-- CARD 1: DATA PENERIMA MANUAL -->
             <div class="card">
               <div class="card-head">
                 <div>
@@ -1120,20 +1452,29 @@
 
               <div class="form-grid">
                 <div class="field">
-                  <label for="recName">Nama Penerima *</label>
-                  <input class="input" id="recName" type="text" placeholder="Contoh: Yamamoto Naohiro" oninput="saveDraft()" />
+                  <label for="recName">Nama Penerima / LPK *</label>
+                  <input class="input" id="recName" type="text" placeholder="Contoh: Yamamoto Naohiro / LPK Duta Sahaya" oninput="saveDraft()" />
                 </div>
                 <div class="field">
-                  <label for="recPhone">Nomor Penerima *</label>
-                  <input class="input" id="recPhone" type="tel" placeholder="Contoh: 090-9173-1812" oninput="saveDraft()" />
+                  <label for="recPhone">
+                    <span>Nomor Penerima</span>
+                    <span class="opt-tag">Opsional</span>
+                  </label>
+                  <input class="input" id="recPhone" type="tel" placeholder="Kosongkan jika tidak ada" oninput="saveDraft()" />
                 </div>
                 <div class="field col-span-2">
-                  <label for="recAddress">Alamat Penerima *</label>
+                  <label for="recAddress">
+                    <span>Alamat Penerima *</span>
+                    <button type="button" class="btn btn-ghost btn-sm" style="min-height:24px; padding:2px 8px; font-size:11px;" onclick="autoSplitManualPostal()">✂ Pisahkan Kode Pos</button>
+                  </label>
                   <textarea class="textarea" id="recAddress" placeholder="Masukkan alamat lengkap penerima..." oninput="saveDraft()"></textarea>
                 </div>
                 <div class="field">
-                  <label for="recPostal">Kode Pos *</label>
-                  <input class="input" id="recPostal" type="text" placeholder="Contoh: 430-0907" oninput="saveDraft()" />
+                  <label for="recPostal">
+                    <span>Kode Pos</span>
+                    <span class="opt-tag">Otomatis / Manual</span>
+                  </label>
+                  <input class="input" id="recPostal" type="text" placeholder="Contoh: 82121 / 430-0907" oninput="saveDraft()" />
                 </div>
                 <div class="field">
                   <label for="recShipping">Jenis Pengiriman</label>
@@ -1202,9 +1543,9 @@
                 </div>
 
                 <div class="target-recipients-panel" id="targetRecipientsPanel">
-                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                    <span style="font-size:12px; color:var(--ink-2); font-weight:600;">Pilih nama penerima:</span>
-                    <div style="display:flex; gap:6px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                    <input class="input" id="targetFilterInput" type="search" placeholder="Cari penerima..." style="flex:1; min-height:34px; padding:5px 10px; font-size:12px;" oninput="renderTargetCheckboxes()" />
+                    <div style="display:flex; gap:4px;">
                       <button type="button" class="btn btn-ghost btn-sm" onclick="toggleAllTargetCheckboxes(true)">Pilih Semua</button>
                       <button type="button" class="btn btn-ghost btn-sm" onclick="toggleAllTargetCheckboxes(false)">Bersihkan</button>
                     </div>
@@ -1237,7 +1578,7 @@
                 </div>
               </div>
               <p style="margin:0; font-size:12.5px; color:var(--ink-3);">
-                Logo yang diupload akan otomatis tersimpan ke folder Google Drive kamu dan langsung bisa dipilih untuk label A4.
+                Logo yang diupload otomatis tersimpan ke folder Google Drive kamu & langsung siap dipakai di template A4.
               </p>
               <div class="logo-grid" id="logoGrid"></div>
             </div>
@@ -1249,10 +1590,19 @@
                   <div class="card-step">04 — Antrean Cetak</div>
                   <h3 class="card-title">Daftar Penerima (<span id="queueCountHeading">0</span>)</h3>
                 </div>
-                <div style="display:flex; gap:6px;">
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
                   <button class="btn btn-sm" onclick="switchView('preview')">👁 Preview A4</button>
                   <button class="btn btn-danger-soft btn-sm" onclick="clearAllRecipients()">Hapus Semua</button>
                 </div>
+              </div>
+
+              <div class="queue-toolbar" id="queueToolbar" style="display:none;">
+                <input class="input" id="queueSearch" type="search" placeholder="Cari nama, alamat, kode pos, atau pengirim..." oninput="renderQueue()" />
+                <select class="select" id="queueShipFilter" style="width:auto; min-height:38px; padding:6px 10px; font-size:12.5px;" onchange="renderQueue()">
+                  <option value="ALL">Semua Jenis</option>
+                  <option value="Reguler">Reguler</option>
+                  <option value="Express">Express</option>
+                </select>
               </div>
 
               <div class="queue-list" id="queueList"></div>
@@ -1268,13 +1618,18 @@
             <div class="editorial-kicker" style="margin-bottom:2px;">A4 Print Layout • 2 Kolom × 3 Baris (6 Alamat/Lembar)</div>
             <div style="font-size:13.5px; font-weight:600;" id="previewSummaryText">0 label • 0 halaman A4</div>
           </div>
+          <div class="preview-pager" id="previewPager" style="display:none;">
+            <button class="btn btn-sm" onclick="changePreviewPage(-1)" id="prevPageBtn">← Prev</button>
+            <select class="select" id="previewPageSelect" style="width:auto; min-height:34px; padding:4px 10px; font-size:12px;" onchange="onPreviewPageSelect()"></select>
+            <button class="btn btn-sm" onclick="changePreviewPage(1)" id="nextPageBtn">Next →</button>
+          </div>
           <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
             <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; cursor:pointer;">
               <input type="checkbox" id="autoSaveSheetOnPrint" checked style="accent-color:var(--ink);" />
-              Rekap otomatis ke Spreadsheet saat cetak
+              Rekap ke Spreadsheet saat cetak
             </label>
             <button class="btn btn-sm" onclick="switchView('workspace')">← Kembali Edit</button>
-            <button class="btn btn-primary" onclick="handlePrintAndSave()">🖨 Cetak Lembar A4</button>
+            <button class="btn btn-primary" onclick="handlePrintAndSave()">🖨 Cetak Semua A4</button>
           </div>
         </div>
 
@@ -1313,6 +1668,10 @@
       <span style="font-size:16px;">✎</span>
       <span>Input</span>
     </button>
+    <button class="m-nav-btn" onclick="openImportModal()">
+      <span style="font-size:16px;">📊</span>
+      <span>Excel</span>
+    </button>
     <button class="m-nav-btn" data-view="preview" onclick="switchView('preview')">
       <span style="font-size:16px;">▦</span>
       <span>Preview A4</span>
@@ -1321,11 +1680,175 @@
       <span style="font-size:16px;">◷</span>
       <span>Riwayat</span>
     </button>
-    <button class="m-nav-btn" onclick="openSettingsModal()">
-      <span style="font-size:16px;">⚙</span>
-      <span>Drive/Sheet</span>
-    </button>
   </nav>
+
+  <!-- ================= MODAL BULK IMPORT EXCEL (3-STEP WIZARD) ================= -->
+  <div class="modal-backdrop" id="importModal" onclick="if(event.target===this) closeImportModal()">
+    <div class="modal-box modal-xl">
+      <div class="wizard-header">
+        <div>
+          <div class="card-step">Smart Bulk Importer</div>
+          <h3 class="card-title" style="margin:0;">Import Alamat Massal dari Excel / CSV</h3>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="closeImportModal()">✕ Tutup</button>
+      </div>
+
+      <div class="wizard-steps">
+        <div class="w-step-pill active" id="wStepPill1"><span class="num">1</span> Pilih File & Sheet</div>
+        <div class="w-step-pill" id="wStepPill2"><span class="num">2</span> Cek Kolom & Pisah Kode Pos</div>
+        <div class="w-step-pill" id="wStepPill3"><span class="num">3</span> Jenis Pengiriman & Impor</div>
+      </div>
+
+      <div class="wizard-body">
+        <!-- STEP 1: UPLOAD & SHEET SELECTOR -->
+        <div id="importStep1">
+          <div class="dropzone" id="excelDropzone" onclick="document.getElementById('excelFileInput').click()">
+            <span class="dropzone-icon">📊</span>
+            <div style="font-weight:700; font-size:15px; margin-bottom:4px;" id="dropzoneTitle">Klik atau seret file Excel (.xlsx, .xls, .csv) ke sini</div>
+            <div style="font-size:12.5px; color:var(--ink-3);">Mendukung multi-sheet & header bertingkat (seperti CONTACT PERSON → NAMA / NOMOR WA)</div>
+            <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" hidden onchange="handleExcelFileSelect(event)" />
+          </div>
+
+          <div id="sheetSelectorArea" style="display:none; margin-top:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div>
+                <div class="card-step" style="margin-bottom:2px;">File Terbaca</div>
+                <div style="font-weight:700; font-size:14.5px;" id="loadedFileName">-</div>
+              </div>
+              <span style="font-size:12px; color:var(--ink-3);">Pilih sheet yang ingin diimpor terlebih dahulu:</span>
+            </div>
+            <div class="sheet-grid" id="sheetCardsGrid"></div>
+          </div>
+        </div>
+
+        <!-- STEP 2: COLUMN MAPPING & LIVE PREVIEW -->
+        <div id="importStep2" style="display:none;">
+          <div class="mapping-grid">
+            <div class="field">
+              <label for="mapNameCol">Kolom Nama Penerima (Utama)</label>
+              <select class="select" id="mapNameCol" onchange="rebuildImportPreview()"></select>
+            </div>
+            <div class="field">
+              <label for="mapLpkCol">Kolom Nama LPK (Fallback jika kosong)</label>
+              <select class="select" id="mapLpkCol" onchange="rebuildImportPreview()"></select>
+            </div>
+            <div class="field">
+              <label for="mapAddrCol">Kolom Alamat Penerima *</label>
+              <select class="select" id="mapAddrCol" onchange="rebuildImportPreview()"></select>
+            </div>
+            <div class="field">
+              <label for="mapPhoneCol">Kolom Nomor Penerima (Opsional)</label>
+              <select class="select" id="mapPhoneCol" onchange="rebuildImportPreview()"></select>
+            </div>
+            <div class="field">
+              <label for="mapPostalCol">Kolom Kode Pos</label>
+              <select class="select" id="mapPostalCol" onchange="rebuildImportPreview()"></select>
+            </div>
+            <div class="field">
+              <label for="mapDataStartRow">Data Mulai Baris ke- (di Excel)</label>
+              <input class="input" id="mapDataStartRow" type="number" min="1" value="2" onchange="rebuildImportPreview()" />
+            </div>
+          </div>
+
+          <div class="summary-strip">
+            <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;" id="importStatsPills"></div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+              <input class="input" id="impPreviewSearch" type="search" placeholder="Cari baris..." style="width:190px; min-height:34px; padding:5px 10px; font-size:12px;" oninput="renderImportPreviewTable()" />
+              <button class="btn btn-sm" onclick="toggleAllImportRows(true)">Centang Semua Valid</button>
+              <button class="btn btn-sm" onclick="toggleAllImportRows(false)">Kosongkan</button>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="imp-table">
+              <thead>
+                <tr>
+                  <th style="width:36px;">✓</th>
+                  <th>Nama Penerima (Hasil)</th>
+                  <th>Nomor Penerima</th>
+                  <th>Alamat (Kode Pos Dipisah)</th>
+                  <th style="width:105px;">Kode Pos</th>
+                </tr>
+              </thead>
+              <tbody id="impPreviewTbody"></tbody>
+            </table>
+          </div>
+          <div style="font-size:11.5px; color:var(--ink-3); margin-top:8px;">
+            * Jika Nama Penerima kosong, otomatis menggunakan <strong>Nama LPK</strong>. Jika Nomor Penerima tidak ada, otomatis <strong>dikosongkan</strong>. Kode pos yang tergabung di alamat otomatis dipisahkan ke kolom Kode Pos.
+          </div>
+        </div>
+
+        <!-- STEP 3: SHIPPING TYPE ASSIGNMENT -->
+        <div id="importStep3" style="display:none;">
+          <div style="margin-bottom:12px;">
+            <div class="card-step">Atur Jenis Pengiriman</div>
+            <div style="font-size:14.5px; font-weight:700; margin-top:2px;">
+              Apakah seluruh <span id="step3SelectedCount">0</span> alamat menggunakan jenis pengiriman yang sama atau ada beberapa yang berbeda?
+            </div>
+          </div>
+
+          <div class="ship-mode-grid">
+            <div class="ship-mode-card active" id="shipModeAllReguler" onclick="setImportShipMode('all_reguler')">
+              <span class="ship-mode-title">📦 Semua Reguler</span>
+              <span class="ship-mode-desc">Seluruh alamat yang diimpor otomatis ditandai <strong>REGULER</strong>.</span>
+            </div>
+            <div class="ship-mode-card" id="shipModeAllExpress" onclick="setImportShipMode('all_express')">
+              <span class="ship-mode-title">⚡ Semua Express</span>
+              <span class="ship-mode-desc">Seluruh alamat yang diimpor otomatis ditandai <strong>EXPRESS</strong>.</span>
+            </div>
+            <div class="ship-mode-card" id="shipModeMixed" onclick="setImportShipMode('mixed')">
+              <span class="ship-mode-title">🔀 Ada Beberapa Berbeda</span>
+              <span class="ship-mode-desc">Tentukan dasar Reguler/Express, lalu tandai penerima yang berbeda.</span>
+            </div>
+          </div>
+
+          <div id="mixedShippingPanel" style="display:none; margin-bottom:16px;">
+            <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:10px; padding:10px 12px; background:var(--bg-subtle); border:1px solid var(--line); border-radius:10px;">
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <span style="font-size:12px; font-weight:700;">Set Dasar Cepat:</span>
+                <button class="btn btn-sm" onclick="bulkResetMixedShipping('Reguler')">Mayoritas Reguler</button>
+                <button class="btn btn-sm" onclick="bulkResetMixedShipping('Express')">Mayoritas Express</button>
+              </div>
+              <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <span class="pill pill-reguler" id="mixedRegCount">0 Reguler</span>
+                <span class="pill pill-express" id="mixedExpCount">0 Express</span>
+              </div>
+            </div>
+
+            <div style="margin-bottom:8px;">
+              <input class="input" id="mixedSearchInput" type="search" placeholder="Cari nama penerima / alamat lalu klik baris untuk ganti Reguler ↔ Express..." style="min-height:38px; padding:6px 12px; font-size:12.5px;" oninput="renderMixedShippingList()" />
+            </div>
+
+            <div class="mixed-list" id="mixedShippingList"></div>
+          </div>
+
+          <div style="padding:12px 14px; background:var(--bg-subtle); border:1px solid var(--line); border-radius:10px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+            <span style="font-size:12.5px; font-weight:700;">Saat impor ke Daftar Cetak:</span>
+            <div style="display:flex; gap:14px; flex-wrap:wrap;">
+              <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; cursor:pointer;">
+                <input type="radio" name="importInsertMode" value="append" checked style="accent-color:var(--ink);" />
+                Tambahkan ke antrean yang ada
+              </label>
+              <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; cursor:pointer;">
+                <input type="radio" name="importInsertMode" value="replace" style="accent-color:var(--ink);" />
+                Ganti seluruh antrean saat ini
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="wizard-footer">
+        <div style="font-size:12px; color:var(--ink-3);" id="wizardFooterHint">
+          Langkah 1 dari 3 — Upload file & pilih sheet
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" id="wizBackBtn" style="display:none;" onclick="wizardBack()">← Kembali</button>
+          <button class="btn btn-primary" id="wizNextBtn" disabled onclick="wizardNext()">Lanjut Cek Kolom →</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL PENGATURAN GOOGLE APPS SCRIPT -->
   <div class="modal-backdrop" id="settingsModal" onclick="if(event.target===this) closeSettingsModal()">
@@ -1354,15 +1877,15 @@
   <!-- TOAST CONTAINER -->
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <!-- DEDICATED PRINT MOUNT (EXACT A4 OUTPUT) -->
+  <!-- DEDICATED PRINT MOUNT (EXACT A4 OUTPUT FOR ALL PAGES) -->
   <div id="print-mount"></div>
 
   <script>
     /* =================================================================
-       KONFIGURASI DEFAULT (Bisa langsung tempel URL Web App di sini)
+       KONFIGURASI DEFAULT
     ================================================================= */
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwfavzlIG2vIW5uT8tK7RvCzY81XOvOYygJFWuMidba9wLDNBB2Po8EEzx2dyiyMvZe/exec'; // Opsional: isi dengan URL Web App Apps Script kamu
-    const STORAGE_KEY = 'exata_label_studio_memory_v1';
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwfavzlIG2vIW5uT8tK7RvCzY81XOvOYygJFWuMidba9wLDNBB2Po8EEzx2dyiyMvZe/exec';
+    const STORAGE_KEY = 'exata_label_studio_memory_v2';
 
     let state = {
       gasUrl: DEFAULT_GAS_URL,
@@ -1382,6 +1905,8 @@
       selectedLogoId: 'NONE',
       history: []
     };
+
+    let previewPageIndex = 0; // 0-indexed page in preview mode, or -1 for ALL
 
     /* ================= CIRCULAR PERCENTAGE LOADER ================= */
     let loaderTimer = null;
@@ -1406,7 +1931,7 @@
           current += Math.random() * 9 + 3;
           setLoaderPercent(Math.min(88, current));
         }
-      }, 140);
+      }, 130);
     }
 
     function hideLoader(finalText) {
@@ -1414,7 +1939,7 @@
       setLoaderPercent(100, finalText || 'Selesai!');
       setTimeout(() => {
         document.getElementById('loaderOverlay').classList.add('hidden');
-      }, 320);
+      }, 300);
     }
 
     /* ================= PERSISTENCE (AUTO-SAVE MEMORY) ================= */
@@ -1428,7 +1953,7 @@
           driveLogos: state.driveLogos,
           localLogos: state.localLogos,
           selectedLogoId: state.selectedLogoId,
-          history: state.history.slice(0, 200)
+          history: state.history.slice(0, 250)
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
         const pill = document.getElementById('autosaveStatus');
@@ -1442,7 +1967,7 @@
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('exata_label_studio_memory_v1');
         if (!raw) return;
         const parsed = JSON.parse(raw);
         state = {
@@ -1461,14 +1986,101 @@
       }
     }
 
-    /* ================= HELPERS ================= */
+    /* ================= HELPERS & POSTAL CODE PARSER ================= */
     function escapeHtml(str) {
-      return String(str || '')
+      return String(str == null ? '' : str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function cleanCellText(val) {
+      if (val == null) return '';
+      const s = String(val).replace(/\u00a0/g, ' ').replace(/\r?\n/g, ' ').replace(/\s+/g, ' ').trim();
+      if (s === '-' || s === '—' || s === '–' || s.toLowerCase() === 'nan' || s.toLowerCase() === 'n/a') return '';
+      return s;
+    }
+
+    function cleanPhoneNumber(val) {
+      let s = cleanCellText(val);
+      if (!s) return '';
+      // Jika Excel menyimpan angka telepon tanpa nol di depan (mis. 82359744645)
+      if (/^8\d{8,12}$/.test(s)) {
+        s = '0' + s;
+      }
+      return s;
+    }
+
+    /**
+     * Memisahkan kode pos (Indonesia 5 digit / Jepang 3-4 digit / label "Kode Pos ...")
+     * dari string alamat dan membersihkan sisa koma/titik/spasi.
+     */
+    function extractPostalFromAddress(rawAddress) {
+      const text = cleanCellText(rawAddress);
+      if (!text) return { address: '', postalCode: '', extracted: false };
+
+      let postal = '';
+      let cleaned = text;
+
+      // 1. Pola eksplisit "Kode Pos: 12345" / "Postal Code 12345" / "Zip 12345"
+      const expRe = /(?:,?\s*\b(?:kode\s*pos|postal\s*code|zip)\s*[:.]?\s*)(〒?\d{3}-\d{4}|\d{5})\b\.?/i;
+      const mExp = text.match(expRe);
+      if (mExp) {
+        postal = mExp[1].replace('〒', '');
+        cleaned = (text.slice(0, mExp.index) + ' ' + text.slice(mExp.index + mExp[0].length)).trim();
+      } else {
+        // 2. Pola kode pos Jepang 〒123-4567 atau 123-4567
+        const jpRe = /(?:,?\s*)〒?(\d{3}-\d{4})\b\.?/;
+        const mJp = text.match(jpRe);
+        if (mJp) {
+          postal = mJp[1];
+          cleaned = (text.slice(0, mJp.index) + ' ' + text.slice(mJp.index + mJp[0].length)).trim();
+        } else {
+          // 3. Pola kode pos Indonesia 5 digit (10000-99999), ambil kecocokan paling belakang
+          const matches = [];
+          const idRe = /(?:^|[^\d])(\d{5})(?!\d)/g;
+          let m;
+          while ((m = idRe.exec(text)) !== null) {
+            const digitsStart = m.index + m[0].indexOf(m[1]);
+            matches.push({ code: m[1], start: digitsStart, end: digitsStart + 5 });
+          }
+          for (let i = matches.length - 1; i >= 0; i--) {
+            const cand = matches[i];
+            const before = text.slice(Math.max(0, cand.start - 9), cand.start).toLowerCase();
+            if (/(?:no\.?|nomor|rt\.?|rw\.?|km\.?)\s*$/.test(before)) continue;
+            postal = cand.code;
+            cleaned = (text.slice(0, cand.start) + text.slice(cand.end)).trim();
+            break;
+          }
+        }
+      }
+
+      // Rapikan artefak tanda baca akibat penghapusan kode pos
+      cleaned = cleaned
+        .replace(/\s+,/g, ',')
+        .replace(/,\s*,+/g, ',')
+        .replace(/\.\s*\./g, '.')
+        .replace(/\s{2,}/g, ' ')
+        .replace(/[\s,.\-–]+$/g, '')
+        .trim();
+
+      return { address: cleaned, postalCode: postal, extracted: Boolean(postal) };
+    }
+
+    function autoSplitManualPostal() {
+      const addrEl = document.getElementById('recAddress');
+      const postEl = document.getElementById('recPostal');
+      const res = extractPostalFromAddress(addrEl.value);
+      if (res.extracted) {
+        addrEl.value = res.address;
+        postEl.value = res.postalCode;
+        saveDraft();
+        showToast(`Kode pos ${res.postalCode} berhasil dipisahkan dari alamat.`, 'success');
+      } else {
+        showToast('Tidak ditemukan kode pos di teks alamat.', 'info');
+      }
     }
 
     function showToast(msg, type = 'info') {
@@ -1572,9 +2184,20 @@
     function submitRecipient() {
       saveDraft();
       const d = state.draftRecipient;
-      if (!d.name.trim() || !d.phone.trim() || !d.address.trim() || !d.postalCode.trim()) {
-        showToast('Mohon lengkapi nama, nomor, alamat, dan kode pos penerima.', 'error');
+      if (!d.name.trim() || !d.address.trim()) {
+        showToast('Mohon isi minimal Nama Penerima dan Alamat Penerima.', 'error');
         return;
+      }
+
+      // Otomatis pisahkan kode pos jika user menempel alamat lengkap tanpa mengisi kolom kode pos
+      let finalAddr = d.address.trim();
+      let finalPostal = d.postalCode.trim();
+      if (!finalPostal) {
+        const split = extractPostalFromAddress(finalAddr);
+        if (split.extracted) {
+          finalAddr = split.address;
+          finalPostal = split.postalCode;
+        }
       }
 
       const activeSender = getActiveSenderObject();
@@ -1586,8 +2209,8 @@
             ...state.recipients[idx],
             name: d.name.trim(),
             phone: d.phone.trim(),
-            address: d.address.trim(),
-            postalCode: d.postalCode.trim(),
+            address: finalAddr,
+            postalCode: finalPostal,
             shippingType: d.shippingType
           };
         }
@@ -1597,8 +2220,8 @@
           id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           name: d.name.trim(),
           phone: d.phone.trim(),
-          address: d.address.trim(),
-          postalCode: d.postalCode.trim(),
+          address: finalAddr,
+          postalCode: finalPostal,
           shippingType: d.shippingType,
           sender: { ...activeSender }
         });
@@ -1615,16 +2238,24 @@
       state.editingId = id;
       state.draftRecipient = {
         name: item.name,
-        phone: item.phone,
+        phone: item.phone || '',
         address: item.address,
-        postalCode: item.postalCode,
-        shippingType: item.shippingType
+        postalCode: item.postalCode || '',
+        shippingType: item.shippingType || 'Reguler'
       };
       hydrateForms();
       document.getElementById('recipientFormTitle').textContent = 'Edit Penerima: ' + item.name;
       document.getElementById('addRecipientBtn').textContent = '✓ Simpan Perubahan';
       document.getElementById('cancelEditBtn').style.display = 'inline-flex';
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function toggleQueueShipping(id) {
+      const item = state.recipients.find(r => r.id === id);
+      if (!item) return;
+      item.shippingType = item.shippingType === 'Express' ? 'Reguler' : 'Express';
+      renderAll();
+      showToast(`Pengiriman "${item.name}" diubah ke ${item.shippingType}.`, 'info');
     }
 
     function duplicateRecipient(id) {
@@ -1649,7 +2280,7 @@
 
     function clearAllRecipients() {
       if (!state.recipients.length) return;
-      if (!confirm('Hapus semua daftar alamat di antrean cetak?')) return;
+      if (!confirm(`Hapus semua (${state.recipients.length}) daftar alamat di antrean cetak?`)) return;
       state.recipients = [];
       state.senderForm.selectedIds = [];
       clearRecipientForm();
@@ -1683,10 +2314,20 @@
     function renderTargetCheckboxes() {
       const box = document.getElementById('targetCheckboxList');
       if (!state.recipients.length) {
-        box.innerHTML = `<div style="font-size:12px; color:var(--ink-3); padding:8px 0;">Belum ada daftar penerima. Tambahkan penerima dulu di langkah 01.</div>`;
+        box.innerHTML = `<div style="font-size:12px; color:var(--ink-3); padding:8px 0;">Belum ada daftar penerima. Tambahkan manual atau Import Excel terlebih dahulu.</div>`;
         return;
       }
-      box.innerHTML = state.recipients.map(r => {
+      const q = (document.getElementById('targetFilterInput')?.value || '').toLowerCase().trim();
+      const filtered = q
+        ? state.recipients.filter(r => r.name.toLowerCase().includes(q) || (r.address || '').toLowerCase().includes(q))
+        : state.recipients;
+
+      if (!filtered.length) {
+        box.innerHTML = `<div style="font-size:12px; color:var(--ink-3); padding:8px 0;">Tidak ada penerima cocok dengan pencarian.</div>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map(r => {
         const isChecked = state.senderForm.selectedIds.includes(r.id) ? 'checked' : '';
         return `
           <label class="check-item">
@@ -1724,7 +2365,7 @@
         return;
       }
       if (!state.recipients.length) {
-        showToast('Pengirim disimpan sebagai default untuk penerima baru.', 'success');
+        showToast('Pengirim disimpan sebagai default untuk penerima baru/impor.', 'success');
         persistState();
         return;
       }
@@ -1748,6 +2389,545 @@
         showToast(`Pengirim "${senderObj.from}" diterapkan ke ${count} penerima terpilih.`, 'success');
       }
       renderAll();
+    }
+
+    /* =================================================================
+       SMART BULK EXCEL IMPORT WIZARD
+    ================================================================= */
+    let imp = {
+      step: 1,
+      fileName: '',
+      workbook: null,
+      selectedSheet: '',
+      rawGrid: [],
+      headers: [],
+      dataStartRowIdx: 1, // 0-indexed
+      parsedRows: [],     // { uid, rowNum, checked, valid, name, usedLpkFallback, lpkName, phone, address, postalCode, postalAuto, shippingType }
+      shipMode: 'all_reguler'
+    };
+
+    function openImportModal() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Library pembaca Excel belum termuat. Periksa koneksi internet lalu muat ulang halaman.', 'error');
+        return;
+      }
+      document.getElementById('importModal').classList.add('open');
+      if (!imp.workbook) {
+        goToImportStep(1);
+      }
+    }
+
+    function closeImportModal() {
+      document.getElementById('importModal').classList.remove('open');
+    }
+
+    // Drag & Drop support
+    const dropzoneEl = document.getElementById('excelDropzone');
+    ['dragenter', 'dragover'].forEach(ev => {
+      dropzoneEl.addEventListener(ev, e => { e.preventDefault(); dropzoneEl.classList.add('dragover'); });
+    });
+    ['dragleave', 'drop'].forEach(ev => {
+      dropzoneEl.addEventListener(ev, e => { e.preventDefault(); dropzoneEl.classList.remove('dragover'); });
+    });
+    dropzoneEl.addEventListener('drop', e => {
+      const f = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) processExcelFile(f);
+    });
+
+    function handleExcelFileSelect(event) {
+      const f = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (f) processExcelFile(f);
+    }
+
+    function colIndexToLetter(idx) {
+      let letter = '';
+      let n = idx;
+      while (n >= 0) {
+        letter = String.fromCharCode((n % 26) + 65) + letter;
+        n = Math.floor(n / 26) - 1;
+      }
+      return letter;
+    }
+
+    function processExcelFile(file) {
+      showLoader('Membaca Excel', `Memindai sheet dari ${file.name}...`);
+      const reader = new FileReader();
+      reader.onerror = () => {
+        hideLoader('Gagal membaca file');
+        showToast('File Excel tidak dapat dibaca.', 'error');
+      };
+      reader.onload = e => {
+        try {
+          setLoaderPercent(55, 'Menganalisis struktur kolom & sheet...');
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: 'array', cellDates: false });
+          imp.workbook = wb;
+          imp.fileName = file.name;
+          imp.selectedSheet = '';
+
+          renderSheetSelectorCards();
+          document.getElementById('loadedFileName').textContent = file.name;
+          document.getElementById('sheetSelectorArea').style.display = 'block';
+          document.getElementById('dropzoneTitle').textContent = 'Ganti file Excel lain (klik / seret ke sini)';
+
+          // Auto-select sheet pertama yang terdeteksi punya kolom alamat
+          const firstAddrSheet = wb.SheetNames.find(sn => sheetLooksLikeAddressSheet(wb.Sheets[sn])) || wb.SheetNames[0];
+          if (firstAddrSheet) selectImportSheet(firstAddrSheet);
+
+          hideLoader('File Excel siap!');
+          showToast(`Berhasil membaca ${wb.SheetNames.length} sheet dari ${file.name}.`, 'success');
+        } catch (err) {
+          hideLoader('Format tidak didukung');
+          showToast('Gagal memproses Excel: ' + err.message, 'error');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function sheetTo2DGrid(ws) {
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
+      return rows;
+    }
+
+    function sheetLooksLikeAddressSheet(ws) {
+      const rows = sheetTo2DGrid(ws).slice(0, 4);
+      const joined = rows.map(r => r.join(' ')).join(' ').toLowerCase();
+      return /(alamat|address)/.test(joined);
+    }
+
+    function renderSheetSelectorCards() {
+      const grid = document.getElementById('sheetCardsGrid');
+      grid.innerHTML = imp.workbook.SheetNames.map(name => {
+        const ws = imp.workbook.Sheets[name];
+        const rows = sheetTo2DGrid(ws);
+        const nonEmpty = rows.filter(r => r.some(c => cleanCellText(c) !== '')).length;
+        const hasAddr = sheetLooksLikeAddressSheet(ws);
+        return `
+          <div class="sheet-card ${imp.selectedSheet === name ? 'selected' : ''}" onclick="selectImportSheet('${escapeHtml(name).replace(/'/g, "\\'")}')">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <span class="sheet-card-name">${escapeHtml(name)}</span>
+              ${hasAddr ? '<span class="pill pill-auto">Ada Alamat</span>' : '<span class="pill">Lainnya</span>'}
+            </div>
+            <div class="sheet-card-meta">${nonEmpty} baris terisi</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectImportSheet(sheetName) {
+      imp.selectedSheet = sheetName;
+      renderSheetSelectorCards();
+      document.getElementById('wizNextBtn').disabled = false;
+    }
+
+    /**
+     * Deteksi cerdas header 1 baris vs header bertingkat 2 baris (seperti CONTACT PERSON -> NAMA | NOMOR WA)
+     */
+    function analyzeSelectedSheet() {
+      const ws = imp.workbook.Sheets[imp.selectedSheet];
+      const grid = sheetTo2DGrid(ws);
+      imp.rawGrid = grid;
+
+      // Cari baris header utama (baris pertama yang punya minimal 2 sel teks bermakna)
+      let headerRowIdx = 0;
+      for (let i = 0; i < Math.min(8, grid.length); i++) {
+        const nonEmptyCells = (grid[i] || []).filter(c => cleanCellText(c) !== '').length;
+        if (nonEmptyCells >= 2) {
+          headerRowIdx = i;
+          break;
+        }
+      }
+
+      const row0 = grid[headerRowIdx] || [];
+      const row1 = grid[headerRowIdx + 1] || [];
+      const maxCols = Math.max(row0.length, row1.length, 1);
+
+      // Cek apakah row1 adalah sub-header (ciri khas: kolom NO atau NAMA LPK kosong di row1, tapi kolom lain berisi NAMA / NOMOR WA / EXATA)
+      const r1Joined = row1.map(c => cleanCellText(c)).join(' ').toLowerCase();
+      const r1FirstEmpty = cleanCellText(row1[0]) === '' && cleanCellText(row1[1]) === '';
+      const r1HasSubHeaderWords = /\b(nama|nomor|wa|telp|hp|phone|exata|jlct|jp smart|w1|w2)\b/i.test(r1Joined);
+      const isTwoRowHeader = r1FirstEmpty && r1HasSubHeaderWords;
+
+      imp.dataStartRowIdx = isTwoRowHeader ? headerRowIdx + 2 : headerRowIdx + 1;
+      document.getElementById('mapDataStartRow').value = imp.dataStartRowIdx + 1; // 1-based for user
+
+      // Propagasi header merged di row0 secara horizontal jika isTwoRowHeader
+      const headers = [];
+      let carryParent = '';
+      for (let c = 0; c < maxCols; c++) {
+        const top = cleanCellText(row0[c]);
+        const sub = isTwoRowHeader ? cleanCellText(row1[c]) : '';
+        if (top) carryParent = top;
+
+        let label = '';
+        if (top && sub && top.toLowerCase() !== sub.toLowerCase()) {
+          label = `${top} — ${sub}`;
+        } else if (!top && sub && carryParent) {
+          label = `${carryParent} — ${sub}`;
+        } else {
+          label = top || sub || `(Kolom ${colIndexToLetter(c)} tanpa judul)`;
+        }
+        headers.push({
+          idx: c,
+          letter: colIndexToLetter(c),
+          label,
+          rawTop: top,
+          rawSub: sub
+        });
+      }
+      imp.headers = headers;
+
+      populateColumnMappingDropdowns();
+      rebuildImportPreview();
+    }
+
+    function populateColumnMappingDropdowns() {
+      const opts = imp.headers.map(h => `<option value="${h.idx}">Kolom ${h.letter}: ${escapeHtml(h.label)}</option>`).join('');
+
+      document.getElementById('mapNameCol').innerHTML = `<option value="-1">— Tidak ada (otomatis pakai Nama LPK) —</option>` + opts;
+      document.getElementById('mapLpkCol').innerHTML = `<option value="-1">— Tidak ada —</option>` + opts;
+      document.getElementById('mapAddrCol').innerHTML = `<option value="-1">— Pilih Kolom Alamat —</option>` + opts;
+      document.getElementById('mapPhoneCol').innerHTML = `<option value="-1">— Tidak ada (kosongkan) —</option>` + opts;
+      document.getElementById('mapPostalCol').innerHTML = `<option value="-1">— Otomatis pisahkan dari Alamat —</option>` + opts;
+
+      // Auto-detect kolom terbaik
+      let nameIdx = -1;
+      let lpkIdx = -1;
+      let addrIdx = -1;
+      let phoneIdx = -1;
+      let postalIdx = -1;
+
+      imp.headers.forEach(h => {
+        const t = h.label.toLowerCase();
+        const sub = h.rawSub.toLowerCase();
+
+        // LPK / Instansi
+        if (lpkIdx === -1 && /(lpk|so\b|mitra|lembaga|instansi|perusahaan|sekolah|kampus)/.test(t)) {
+          lpkIdx = h.idx;
+        }
+        // Nama Penerima / Contact Person (jangan tertukar dengan Nama LPK)
+        if (nameIdx === -1 && (/(contact\s*person.*nama|penerima|pic\b|cp\b|kontak.*nama)/.test(t) || (sub === 'nama' && !/lpk/.test(t)))) {
+          nameIdx = h.idx;
+        }
+        // Alamat
+        if (addrIdx === -1 && /(alamat|address)/.test(t)) {
+          addrIdx = h.idx;
+        }
+        // Nomor WA / Telepon / HP (hindari kolom "NO" urut)
+        if (phoneIdx === -1 && /(nomor\s*wa|no\.?\s*wa|whatsapp|\bwa\b|telp|telepon|phone|\bhp\b|no\.?\s*hp|nomor\s*hp|nomor\s*penerima)/.test(t)) {
+          phoneIdx = h.idx;
+        }
+        // Kode Pos khusus jika ada kolom terpisah
+        if (postalIdx === -1 && /(kode\s*pos|postal|zip)/.test(t)) {
+          postalIdx = h.idx;
+        }
+      });
+
+      // Jika hanya ada kolom "NAMA" biasa (bukan LPK), pakai sebagai nameIdx
+      if (nameIdx === -1) {
+        const plainName = imp.headers.find(h => /\bnama\b/.test(h.label.toLowerCase()) && h.idx !== lpkIdx);
+        if (plainName) nameIdx = plainName.idx;
+      }
+
+      document.getElementById('mapNameCol').value = String(nameIdx);
+      document.getElementById('mapLpkCol').value = String(lpkIdx);
+      document.getElementById('mapAddrCol').value = String(addrIdx);
+      document.getElementById('mapPhoneCol').value = String(phoneIdx);
+      document.getElementById('mapPostalCol').value = String(postalIdx);
+    }
+
+    function rebuildImportPreview() {
+      const nameCol = parseInt(document.getElementById('mapNameCol').value, 10);
+      const lpkCol = parseInt(document.getElementById('mapLpkCol').value, 10);
+      const addrCol = parseInt(document.getElementById('mapAddrCol').value, 10);
+      const phoneCol = parseInt(document.getElementById('mapPhoneCol').value, 10);
+      const postalCol = parseInt(document.getElementById('mapPostalCol').value, 10);
+      const startRow1Based = Math.max(1, parseInt(document.getElementById('mapDataStartRow').value, 10) || 2);
+      const startIdx = startRow1Based - 1;
+
+      const parsed = [];
+      for (let r = startIdx; r < imp.rawGrid.length; r++) {
+        const row = imp.rawGrid[r] || [];
+        const cpName = nameCol >= 0 ? cleanCellText(row[nameCol]) : '';
+        const lpkName = lpkCol >= 0 ? cleanCellText(row[lpkCol]) : '';
+        const rawAddr = addrCol >= 0 ? cleanCellText(row[addrCol]) : '';
+        const phone = phoneCol >= 0 ? cleanPhoneNumber(row[phoneCol]) : '';
+        const dedicatedPostal = postalCol >= 0 ? cleanCellText(row[postalCol]) : '';
+
+        // Skip baris benar-benar kosong (seperti baris total qty atau nomor kosong di bawah)
+        if (!cpName && !lpkName && !rawAddr) continue;
+
+        const usedLpkFallback = !cpName && Boolean(lpkName);
+        const finalName = cpName || lpkName;
+
+        // Ekstrak kode pos dari alamat jika tidak ada kolom kode pos atau kosong
+        let finalAddr = rawAddr;
+        let finalPostal = dedicatedPostal;
+        let postalAuto = false;
+
+        if (rawAddr) {
+          const split = extractPostalFromAddress(rawAddr);
+          if (!finalPostal && split.extracted) {
+            finalAddr = split.address;
+            finalPostal = split.postalCode;
+            postalAuto = true;
+          } else if (finalPostal && split.extracted && split.postalCode === finalPostal) {
+            finalAddr = split.address;
+          }
+        }
+
+        const isValid = Boolean(finalName && finalAddr);
+
+        parsed.push({
+          uid: 'imp_' + r,
+          rowNum: r + 1,
+          checked: isValid,
+          valid: isValid,
+          name: finalName || '(Tanpa Nama)',
+          usedLpkFallback,
+          lpkName,
+          phone,
+          address: finalAddr,
+          postalCode: finalPostal,
+          postalAuto,
+          shippingType: 'Reguler'
+        });
+      }
+
+      imp.parsedRows = parsed;
+      renderImportPreviewTable();
+    }
+
+    function renderImportPreviewTable() {
+      const tbody = document.getElementById('impPreviewTbody');
+      const pillsWrap = document.getElementById('importStatsPills');
+      const q = (document.getElementById('impPreviewSearch').value || '').toLowerCase().trim();
+
+      const checkedCount = imp.parsedRows.filter(r => r.checked).length;
+      const fallbackCount = imp.parsedRows.filter(r => r.checked && r.usedLpkFallback).length;
+      const postalAutoCount = imp.parsedRows.filter(r => r.checked && r.postalAuto).length;
+      const invalidCount = imp.parsedRows.filter(r => !r.valid).length;
+
+      pillsWrap.innerHTML = `
+        <span class="pill pill-express">${checkedCount} Dipilih</span>
+        <span class="pill pill-lpk">${fallbackCount} Pakai Nama LPK</span>
+        <span class="pill pill-auto">${postalAutoCount} Kode Pos Auto-Pisah</span>
+        ${invalidCount ? `<span class="pill pill-warn">${invalidCount} Alamat Kosong (Dilewati)</span>` : ''}
+      `;
+
+      const filtered = q
+        ? imp.parsedRows.filter(r => `${r.name} ${r.phone} ${r.address} ${r.postalCode}`.toLowerCase().includes(q))
+        : imp.parsedRows;
+
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:26px; color:var(--ink-3);">Tidak ada data terbaca. Cek kembali pemetaan kolom atau baris mulai data.</td></tr>`;
+      } else {
+        tbody.innerHTML = filtered.map(r => `
+          <tr class="${r.checked ? '' : 'row-muted'}">
+            <td>
+              <input type="checkbox" ${r.checked ? 'checked' : ''} onchange="toggleImportRow('${r.uid}', this.checked)" style="accent-color:var(--ink);" />
+            </td>
+            <td>
+              <div style="font-weight:700;">${escapeHtml(r.name)}</div>
+              <div style="display:flex; gap:4px; margin-top:3px; flex-wrap:wrap;">
+                <span style="font-family:var(--font-mono); font-size:10px; color:var(--ink-3);">Baris ${r.rowNum}</span>
+                ${r.usedLpkFallback ? '<span class="pill pill-lpk" style="padding:1px 6px; font-size:10px;">Dari LPK</span>' : ''}
+              </div>
+            </td>
+            <td style="font-family:var(--font-mono); font-size:11.5px; white-space:nowrap;">
+              ${r.phone ? escapeHtml(r.phone) : '<span style="color:var(--ink-3); font-style:italic;">(kosong)</span>'}
+            </td>
+            <td>
+              ${r.address ? escapeHtml(r.address) : '<span class="pill pill-warn" style="padding:1px 7px; font-size:10.5px;">Alamat kosong / "-"</span>'}
+            </td>
+            <td>
+              ${r.postalCode
+                ? `<span style="font-family:var(--font-mono); font-weight:700;">${escapeHtml(r.postalCode)}</span> ${r.postalAuto ? '<div class="pill pill-auto" style="display:inline-block; padding:1px 5px; font-size:9.5px; margin-top:2px;">Auto</div>' : ''}`
+                : '<span style="color:var(--ink-3); font-size:11px;">—</span>'}
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      if (imp.step === 2) {
+        document.getElementById('wizNextBtn').disabled = checkedCount === 0;
+      }
+    }
+
+    function toggleImportRow(uid, isChecked) {
+      const row = imp.parsedRows.find(r => r.uid === uid);
+      if (row) row.checked = isChecked;
+      renderImportPreviewTable();
+    }
+
+    function toggleAllImportRows(selectValid) {
+      imp.parsedRows.forEach(r => {
+        r.checked = selectValid ? r.valid : false;
+      });
+      renderImportPreviewTable();
+    }
+
+    /* ================= STEP 3: SHIPPING MODE ================= */
+    function setImportShipMode(mode) {
+      imp.shipMode = mode;
+      document.getElementById('shipModeAllReguler').classList.toggle('active', mode === 'all_reguler');
+      document.getElementById('shipModeAllExpress').classList.toggle('active', mode === 'all_express');
+      document.getElementById('shipModeMixed').classList.toggle('active', mode === 'mixed');
+
+      const mixedPanel = document.getElementById('mixedShippingPanel');
+      if (mode === 'all_reguler') {
+        imp.parsedRows.forEach(r => { if (r.checked) r.shippingType = 'Reguler'; });
+        mixedPanel.style.display = 'none';
+      } else if (mode === 'all_express') {
+        imp.parsedRows.forEach(r => { if (r.checked) r.shippingType = 'Express'; });
+        mixedPanel.style.display = 'none';
+      } else {
+        mixedPanel.style.display = 'block';
+        renderMixedShippingList();
+      }
+    }
+
+    function bulkResetMixedShipping(baseType) {
+      imp.parsedRows.forEach(r => { if (r.checked) r.shippingType = baseType; });
+      renderMixedShippingList();
+    }
+
+    function toggleMixedRowShip(uid) {
+      const row = imp.parsedRows.find(r => r.uid === uid);
+      if (!row) return;
+      row.shippingType = row.shippingType === 'Express' ? 'Reguler' : 'Express';
+      renderMixedShippingList();
+    }
+
+    function renderMixedShippingList() {
+      const selected = imp.parsedRows.filter(r => r.checked);
+      const q = (document.getElementById('mixedSearchInput').value || '').toLowerCase().trim();
+
+      const regCount = selected.filter(r => r.shippingType === 'Reguler').length;
+      const expCount = selected.filter(r => r.shippingType === 'Express').length;
+      document.getElementById('mixedRegCount').textContent = `${regCount} Reguler`;
+      document.getElementById('mixedExpCount').textContent = `${expCount} Express`;
+
+      const filtered = q
+        ? selected.filter(r => `${r.name} ${r.address} ${r.postalCode}`.toLowerCase().includes(q))
+        : selected;
+
+      const listEl = document.getElementById('mixedShippingList');
+      listEl.innerHTML = filtered.map(r => {
+        const isExp = r.shippingType === 'Express';
+        return `
+          <div class="mixed-row" onclick="toggleMixedRowShip('${r.uid}')">
+            <div class="mixed-row-info">
+              <div class="mixed-row-name">${escapeHtml(r.name)}</div>
+              <div class="mixed-row-addr">${escapeHtml(r.address)}${r.postalCode ? ' • ' + escapeHtml(r.postalCode) : ''}</div>
+            </div>
+            <span class="pill ${isExp ? 'pill-express' : 'pill-reguler'}" style="flex-shrink:0;">
+              ${isExp ? '⚡ EXPRESS' : '📦 REGULER'}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ================= WIZARD NAVIGATION ================= */
+    function goToImportStep(stepNum) {
+      imp.step = stepNum;
+      document.getElementById('importStep1').style.display = stepNum === 1 ? 'block' : 'none';
+      document.getElementById('importStep2').style.display = stepNum === 2 ? 'block' : 'none';
+      document.getElementById('importStep3').style.display = stepNum === 3 ? 'block' : 'none';
+
+      [1, 2, 3].forEach(n => {
+        const pill = document.getElementById('wStepPill' + n);
+        pill.classList.remove('active', 'done');
+        if (n === stepNum) pill.classList.add('active');
+        else if (n < stepNum) pill.classList.add('done');
+      });
+
+      const backBtn = document.getElementById('wizBackBtn');
+      const nextBtn = document.getElementById('wizNextBtn');
+      const hint = document.getElementById('wizardFooterHint');
+
+      if (stepNum === 1) {
+        backBtn.style.display = 'none';
+        nextBtn.textContent = 'Lanjut Cek Kolom →';
+        nextBtn.disabled = !imp.selectedSheet;
+        hint.textContent = 'Langkah 1 dari 3 — Upload file Excel & pilih sheet';
+      } else if (stepNum === 2) {
+        backBtn.style.display = 'inline-flex';
+        nextBtn.textContent = 'Lanjut Jenis Pengiriman →';
+        const cnt = imp.parsedRows.filter(r => r.checked).length;
+        nextBtn.disabled = cnt === 0;
+        hint.textContent = `Langkah 2 dari 3 — Sheet "${imp.selectedSheet}" • Cek kesesuaian kolom & kode pos`;
+      } else if (stepNum === 3) {
+        const cnt = imp.parsedRows.filter(r => r.checked).length;
+        document.getElementById('step3SelectedCount').textContent = cnt;
+        setImportShipMode(imp.shipMode);
+        backBtn.style.display = 'inline-flex';
+        nextBtn.textContent = `✓ Impor ${cnt} Alamat ke Daftar Cetak`;
+        nextBtn.disabled = cnt === 0;
+        hint.textContent = 'Langkah 3 dari 3 — Pilih jenis pengiriman Reguler / Express';
+      }
+    }
+
+    function wizardBack() {
+      if (imp.step > 1) goToImportStep(imp.step - 1);
+    }
+
+    function wizardNext() {
+      if (imp.step === 1) {
+        if (!imp.selectedSheet) {
+          showToast('Pilih sheet terlebih dahulu.', 'error');
+          return;
+        }
+        analyzeSelectedSheet();
+        goToImportStep(2);
+      } else if (imp.step === 2) {
+        const cnt = imp.parsedRows.filter(r => r.checked).length;
+        if (!cnt) {
+          showToast('Pilih minimal 1 baris alamat untuk diimpor.', 'error');
+          return;
+        }
+        goToImportStep(3);
+      } else if (imp.step === 3) {
+        finalizeBulkImport();
+      }
+    }
+
+    function finalizeBulkImport() {
+      const selected = imp.parsedRows.filter(r => r.checked);
+      if (!selected.length) return;
+
+      const insertMode = document.querySelector('input[name="importInsertMode"]:checked')?.value || 'append';
+      const activeSender = getActiveSenderObject();
+
+      closeImportModal();
+      showLoader('Mengimpor Alamat', `Menyusun ${selected.length} label ke lembar A4...`);
+
+      setTimeout(() => {
+        setLoaderPercent(60, 'Menerapkan data pengirim & menyimpan memori...');
+        const newItems = selected.map((r, i) => ({
+          id: 'rec_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 5),
+          name: r.name,
+          phone: r.phone || '',
+          address: r.address,
+          postalCode: r.postalCode || '',
+          shippingType: r.shippingType || 'Reguler',
+          sender: { ...activeSender }
+        }));
+
+        if (insertMode === 'replace') {
+          state.recipients = newItems;
+          state.senderForm.selectedIds = [];
+        } else {
+          state.recipients = [...state.recipients, ...newItems];
+        }
+
+        previewPageIndex = 0;
+        renderAll();
+        hideLoader(`${newItems.length} alamat berhasil diimpor!`);
+        showToast(`Sukses impor ${newItems.length} alamat dari sheet "${imp.selectedSheet}" (${Math.ceil(state.recipients.length / 6)} lembar A4).`, 'success');
+      }, 220);
     }
 
     /* ================= LOGO DRIVE & UPLOAD MANDIRI ================= */
@@ -1838,7 +3018,6 @@
           hideLoader('Logo tersimpan di Drive!');
           showToast('Logo berhasil diupload ke Google Drive & dipilih.', 'success');
         } else {
-          // Mode lokal jika belum hubungkan Apps Script
           const localLogo = {
             id: 'local_' + Date.now(),
             name: file.name + ' (Lokal)',
@@ -1863,6 +3042,7 @@
     /* ================= RENDER QUEUE & STATS ================= */
     function renderQueue() {
       const list = document.getElementById('queueList');
+      const toolbar = document.getElementById('queueToolbar');
       const total = state.recipients.length;
       const pages = total ? Math.ceil(total / 6) : 0;
       const rem = total === 0 ? 6 : (6 - (total % 6)) % 6;
@@ -1875,23 +3055,42 @@
       document.getElementById('navPageCount').textContent = pages + ' Hal';
       document.getElementById('navHistoryCount').textContent = state.history.length;
 
+      toolbar.style.display = total > 0 ? 'flex' : 'none';
+
       if (!total) {
         list.innerHTML = `
           <div class="queue-empty">
             Belum ada alamat di antrean cetak.<br/>
-            Isi <strong>Data Penerima</strong> di sebelah kiri untuk mulai membuat label A4.
+            Isi <strong>Data Penerima</strong> secara manual atau klik <strong>Import Bulk Excel</strong>.
           </div>
         `;
         return;
       }
 
-      list.innerHTML = state.recipients.map((r, i) => {
+      const q = (document.getElementById('queueSearch')?.value || '').toLowerCase().trim();
+      const shipFilter = document.getElementById('queueShipFilter')?.value || 'ALL';
+
+      const indexed = state.recipients.map((r, i) => ({ r, idx: i + 1 }));
+      const filtered = indexed.filter(({ r }) => {
+        if (shipFilter !== 'ALL' && r.shippingType !== shipFilter) return false;
+        if (!q) return true;
+        return `${r.name} ${r.phone} ${r.address} ${r.postalCode} ${r.sender?.from || ''}`.toLowerCase().includes(q);
+      });
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="queue-empty">Tidak ada penerima yang cocok dengan filter pencarian.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(({ r, idx }) => {
         const shipClass = r.shippingType === 'Express' ? 'pill-express' : 'pill-reguler';
+        const phoneMeta = r.phone ? escapeHtml(r.phone) : '<span style="color:var(--ink-3);">Tanpa No. Telp</span>';
+        const postalMeta = r.postalCode ? `<strong>${escapeHtml(r.postalCode)}</strong>` : '<span style="color:var(--ink-3);">Tanpa Kode Pos</span>';
         return `
           <div class="queue-item">
             <div class="queue-top">
               <div>
-                <span class="queue-idx">#${String(i + 1).padStart(2, '0')}</span>
+                <span class="queue-idx">#${String(idx).padStart(2, '0')}</span>
                 <span class="queue-name">${escapeHtml(r.name)}</span>
               </div>
               <div class="queue-actions">
@@ -1901,11 +3100,11 @@
               </div>
             </div>
             <div class="queue-meta">
-              ${escapeHtml(r.phone)} • <strong>${escapeHtml(r.postalCode)}</strong><br/>
+              ${phoneMeta} • ${postalMeta}<br/>
               ${escapeHtml(r.address)}
             </div>
             <div class="queue-badges">
-              <span class="pill ${shipClass}">${escapeHtml(r.shippingType.toUpperCase())}</span>
+              <span class="pill pill-clickable ${shipClass}" onclick="toggleQueueShipping('${r.id}')" title="Klik untuk ganti Reguler ↔ Express">${escapeHtml(r.shippingType.toUpperCase())} ⇄</span>
               <span class="pill">Dari: <strong>${escapeHtml(r.sender?.from || '-')}</strong></span>
               ${r.sender?.address ? '<span class="pill">Ada alamat pengirim</span>' : ''}
             </div>
@@ -1951,7 +3150,7 @@
               <div class="lbl-row">
                 <span class="lbl-key">Phone (電話番号)</span>
                 <span class="lbl-colon">:</span>
-                <span class="lbl-val mono">${escapeHtml(sender.phone || '-')}</span>
+                <span class="lbl-val mono">${escapeHtml(sender.phone || '')}</span>
               </div>
               ${senderAddrRow}
             </div>
@@ -1967,7 +3166,7 @@
               <div class="lbl-row">
                 <span class="lbl-key">Phone (電話番号)</span>
                 <span class="lbl-colon">:</span>
-                <span class="lbl-val mono">${escapeHtml(item.phone)}</span>
+                <span class="lbl-val mono">${escapeHtml(item.phone || '')}</span>
               </div>
               <div class="lbl-row">
                 <span class="lbl-key">Address (住所)</span>
@@ -1977,7 +3176,7 @@
               <div class="lbl-row">
                 <span class="lbl-key">Postal Code (郵便番号)</span>
                 <span class="lbl-colon">:</span>
-                <span class="lbl-val mono">${escapeHtml(item.postalCode)}</span>
+                <span class="lbl-val mono">${escapeHtml(item.postalCode || '')}</span>
               </div>
             </div>
 
@@ -1990,51 +3189,94 @@
       `;
     }
 
-    function buildAllA4SheetsHTML() {
-      const logo = getSelectedLogo();
-      const total = state.recipients.length;
-      if (!total) return '';
-
-      const pageCount = Math.ceil(total / 6);
-      let sheetsHTML = '';
-
-      for (let p = 0; p < pageCount; p++) {
-        const chunk = state.recipients.slice(p * 6, p * 6 + 6);
-        let slotsHTML = chunk.map(item => buildLabelCardHTML(item, logo)).join('');
-        for (let empty = chunk.length; empty < 6; empty++) {
-          slotsHTML += `<div class="label-slot empty-slot">SLOT ${empty + 1} KOSONG</div>`;
-        }
-        sheetsHTML += `<div class="a4-sheet">${slotsHTML}</div>`;
+    function buildSingleA4SheetHTML(pageIdx, logo) {
+      const chunk = state.recipients.slice(pageIdx * 6, pageIdx * 6 + 6);
+      let slotsHTML = chunk.map(item => buildLabelCardHTML(item, logo)).join('');
+      for (let empty = chunk.length; empty < 6; empty++) {
+        slotsHTML += `<div class="label-slot empty-slot">SLOT ${empty + 1} KOSONG</div>`;
       }
-      return sheetsHTML;
+      return `<div class="a4-sheet">${slotsHTML}</div>`;
     }
 
     function renderPrintMount() {
-      document.getElementById('print-mount').innerHTML = buildAllA4SheetsHTML();
+      const total = state.recipients.length;
+      if (!total) {
+        document.getElementById('print-mount').innerHTML = '';
+        return;
+      }
+      const logo = getSelectedLogo();
+      const pageCount = Math.ceil(total / 6);
+      let allSheets = '';
+      for (let p = 0; p < pageCount; p++) {
+        allSheets += buildSingleA4SheetHTML(p, logo);
+      }
+      document.getElementById('print-mount').innerHTML = allSheets;
+    }
+
+    function changePreviewPage(delta) {
+      const pageCount = Math.ceil(state.recipients.length / 6);
+      if (!pageCount) return;
+      if (previewPageIndex === -1) previewPageIndex = 0;
+      previewPageIndex = Math.max(0, Math.min(pageCount - 1, previewPageIndex + delta));
+      renderPreviewSheets();
+    }
+
+    function onPreviewPageSelect() {
+      const val = parseInt(document.getElementById('previewPageSelect').value, 10);
+      previewPageIndex = isNaN(val) ? 0 : val;
+      renderPreviewSheets();
     }
 
     function renderPreviewSheets() {
       const stage = document.getElementById('previewStage');
+      const pager = document.getElementById('previewPager');
+      const selectEl = document.getElementById('previewPageSelect');
       const total = state.recipients.length;
       const pages = total ? Math.ceil(total / 6) : 0;
       document.getElementById('previewSummaryText').textContent = `${total} label • ${pages} halaman A4`;
 
       if (!total) {
-        stage.innerHTML = `<div class="queue-empty" style="background:#fff; width:100%; max-width:460px;">Tambahkan minimal 1 alamat penerima di tab <strong>Buat Label</strong> untuk melihat preview lembar A4.</div>`;
+        pager.style.display = 'none';
+        stage.innerHTML = `<div class="queue-empty" style="background:#fff; width:100%; max-width:460px;">Tambahkan minimal 1 alamat penerima atau Import Excel untuk melihat preview lembar A4.</div>`;
         return;
       }
 
-      const sheetsHTML = buildAllA4SheetsHTML();
-      const temp = document.createElement('div');
-      temp.innerHTML = sheetsHTML;
+      if (previewPageIndex >= pages) previewPageIndex = 0;
+
+      // Tampilkan pager jika lebih dari 1 halaman agar ringan di HP saat ada puluhan halaman
+      if (pages > 1) {
+        pager.style.display = 'flex';
+        let opts = '';
+        for (let i = 0; i < pages; i++) {
+          opts += `<option value="${i}" ${previewPageIndex === i ? 'selected' : ''}>Halaman ${i + 1} / ${pages}</option>`;
+        }
+        if (pages <= 15) {
+          opts += `<option value="-1" ${previewPageIndex === -1 ? 'selected' : ''}>Tampilkan Semua (${pages} Hal)</option>`;
+        }
+        selectEl.innerHTML = opts;
+        document.getElementById('prevPageBtn').disabled = previewPageIndex <= 0;
+        document.getElementById('nextPageBtn').disabled = previewPageIndex === -1 || previewPageIndex >= pages - 1;
+      } else {
+        pager.style.display = 'none';
+        previewPageIndex = 0;
+      }
+
+      const logo = getSelectedLogo();
+      const pagesToShow = previewPageIndex === -1
+        ? Array.from({ length: pages }, (_, i) => i)
+        : [previewPageIndex];
 
       stage.innerHTML = '';
       const availableWidth = Math.max(280, stage.clientWidth - 28);
-      const a4PxWidth = 793.7; // 210mm at 96dpi
-      const a4PxHeight = 1122.5; // 297mm at 96dpi
+      const a4PxWidth = 793.7;
+      const a4PxHeight = 1122.5;
       const scale = Math.min(1, availableWidth / a4PxWidth);
 
-      Array.from(temp.children).forEach((sheetEl, idx) => {
+      pagesToShow.forEach(pIdx => {
+        const temp = document.createElement('div');
+        temp.innerHTML = buildSingleA4SheetHTML(pIdx, logo);
+        const sheetEl = temp.firstElementChild;
+
         const outer = document.createElement('div');
         outer.style.width = Math.round(a4PxWidth * scale) + 'px';
         outer.style.height = Math.round(a4PxHeight * scale) + 'px';
@@ -2049,7 +3291,7 @@
 
         const caption = document.createElement('div');
         caption.style.cssText = 'font-family:var(--font-mono); font-size:11px; color:var(--ink-3); margin-bottom:8px; text-align:center;';
-        caption.textContent = `HALAMAN ${idx + 1} DARI ${pages} — A4 PORTRAIT`;
+        caption.textContent = `HALAMAN ${pIdx + 1} DARI ${pages} — A4 PORTRAIT (LABEL #${pIdx * 6 + 1}–${Math.min(total, (pIdx + 1) * 6)})`;
 
         const group = document.createElement('div');
         group.appendChild(caption);
@@ -2080,7 +3322,6 @@
         const batchId = 'LBL-' + new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + Math.floor(100 + Math.random() * 900);
         const nowStr = new Date().toLocaleString('id-ID');
 
-        // Simpan ke riwayat lokal seketika
         const localEntries = state.recipients.map((r, idx) => ({
           rowKey: 'local_' + Date.now() + '_' + idx,
           timestamp: nowStr,
@@ -2089,15 +3330,15 @@
           senderPhone: r.sender?.phone || '',
           senderAddress: r.sender?.address || '',
           name: r.name,
-          phone: r.phone,
+          phone: r.phone || '',
           address: r.address,
-          postalCode: r.postalCode,
-          shippingType: r.shippingType,
+          postalCode: r.postalCode || '',
+          shippingType: r.shippingType || 'Reguler',
           logoName: logo ? logo.name : 'Tanpa Logo'
         }));
 
         if (state.gasUrl) {
-          showLoader('Rekap Spreadsheet', 'Menyimpan riwayat alamat ke Google Sheet...');
+          showLoader('Rekap Spreadsheet', `Menyimpan ${state.recipients.length} riwayat alamat ke Google Sheet...`);
           try {
             const res = await fetch(state.gasUrl, {
               method: 'POST',
@@ -2129,7 +3370,6 @@
         persistState();
       }
 
-      // Beri jeda sejenak agar overlay loader selesai menghilang sebelum dialog print muncul
       setTimeout(() => {
         window.print();
       }, 360);
@@ -2155,7 +3395,7 @@
         return;
       }
 
-      wrap.innerHTML = filtered.map((h, i) => {
+      wrap.innerHTML = filtered.slice(0, 120).map(h => {
         const shipClass = h.shippingType === 'Express' ? 'pill-express' : 'pill-reguler';
         return `
           <div class="history-card">
@@ -2167,27 +3407,27 @@
               <span class="pill ${shipClass}">${escapeHtml((h.shippingType || 'Reguler').toUpperCase())}</span>
             </div>
             <div class="queue-meta">
-              ${escapeHtml(h.phone)} • <strong>${escapeHtml(h.postalCode)}</strong><br/>
+              ${h.phone ? escapeHtml(h.phone) + ' • ' : ''}<strong>${escapeHtml(h.postalCode || '-')}</strong><br/>
               ${escapeHtml(h.address)}
             </div>
             <div style="font-size:11.5px; color:var(--ink-3); border-top:1px solid var(--bg-muted); padding-top:8px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
               <span>Dari: <strong style="color:var(--ink-2);">${escapeHtml(h.senderFrom)}</strong></span>
-              <button class="btn btn-sm" onclick="reloadFromHistory(${i}, '${escapeHtml(h.rowKey)}')">+ Muat ke Antrean</button>
+              <button class="btn btn-sm" onclick="reloadFromHistory('${escapeHtml(h.rowKey)}')">+ Muat ke Antrean</button>
             </div>
           </div>
         `;
       }).join('');
     }
 
-    function reloadFromHistory(index, rowKey) {
+    function reloadFromHistory(rowKey) {
       const h = state.history.find(x => x.rowKey === rowKey);
       if (!h) return;
       state.recipients.push({
         id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         name: h.name,
-        phone: h.phone,
+        phone: h.phone || '',
         address: h.address,
-        postalCode: h.postalCode,
+        postalCode: h.postalCode || '',
         shippingType: h.shippingType || 'Reguler',
         sender: {
           from: h.senderFrom || 'Exata Group',
@@ -2275,7 +3515,7 @@
       if (state.gasUrl) {
         await syncFromCloud(false);
       } else {
-        setTimeout(() => hideLoader('Siap digunakan!'), 650);
+        setTimeout(() => hideLoader('Siap digunakan!'), 600);
       }
     })();
   </script>
